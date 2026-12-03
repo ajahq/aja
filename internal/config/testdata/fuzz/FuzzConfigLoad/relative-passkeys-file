@@ -1,0 +1,2 @@
+go test fuzz v1
+string("{\"listen\":\"127.0.0.1:0\",\"public_url\":\"https://x\",\"rp_id\":\"x\",\"passkeys_file\":\"0\",\"audit_file\":\"/a\",\"state_file\":\"/s\",\"ca_key_file\":\"/c\"}")

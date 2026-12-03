@@ -1,0 +1,331 @@
+{
+  "description": "Rejected Unicode code point ranges (categories Cf, Zl, Zp) for reason and params string values, per Unicode 15.1.0. A string is rejected if any of its code points lies in any of the ranges. samples lists a few code points and whether they are in the rejected set.",
+  "unicode_version": "15.1.0",
+  "ranges": [
+    {
+      "from": "U+00AD",
+      "to": "U+00AD",
+      "category": "Cf"
+    },
+    {
+      "from": "U+0600",
+      "to": "U+0605",
+      "category": "Cf"
+    },
+    {
+      "from": "U+061C",
+      "to": "U+061C",
+      "category": "Cf"
+    },
+    {
+      "from": "U+06DD",
+      "to": "U+06DD",
+      "category": "Cf"
+    },
+    {
+      "from": "U+070F",
+      "to": "U+070F",
+      "category": "Cf"
+    },
+    {
+      "from": "U+0890",
+      "to": "U+0891",
+      "category": "Cf"
+    },
+    {
+      "from": "U+08E2",
+      "to": "U+08E2",
+      "category": "Cf"
+    },
+    {
+      "from": "U+180E",
+      "to": "U+180E",
+      "category": "Cf"
+    },
+    {
+      "from": "U+200B",
+      "to": "U+200F",
+      "category": "Cf"
+    },
+    {
+      "from": "U+2028",
+      "to": "U+2028",
+      "category": "Zl"
+    },
+    {
+      "from": "U+2029",
+      "to": "U+2029",
+      "category": "Zp"
+    },
+    {
+      "from": "U+202A",
+      "to": "U+202E",
+      "category": "Cf"
+    },
+    {
+      "from": "U+2060",
+      "to": "U+2064",
+      "category": "Cf"
+    },
+    {
+      "from": "U+2066",
+      "to": "U+206F",
+      "category": "Cf"
+    },
+    {
+      "from": "U+FEFF",
+      "to": "U+FEFF",
+      "category": "Cf"
+    },
+    {
+      "from": "U+FFF9",
+      "to": "U+FFFB",
+      "category": "Cf"
+    },
+    {
+      "from": "U+110BD",
+      "to": "U+110BD",
+      "category": "Cf"
+    },
+    {
+      "from": "U+110CD",
+      "to": "U+110CD",
+      "category": "Cf"
+    },
+    {
+      "from": "U+13430",
+      "to": "U+1343F",
+      "category": "Cf"
+    },
+    {
+      "from": "U+1BCA0",
+      "to": "U+1BCA3",
+      "category": "Cf"
+    },
+    {
+      "from": "U+1D173",
+      "to": "U+1D17A",
+      "category": "Cf"
+    },
+    {
+      "from": "U+E0001",
+      "to": "U+E0001",
+      "category": "Cf"
+    },
+    {
+      "from": "U+E0020",
+      "to": "U+E007F",
+      "category": "Cf"
+    }
+  ],
+  "samples": [
+    {
+      "codepoint": "U+00AD",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0600",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0602",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0605",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+061C",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+06DD",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+070F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0890",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0891",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+08E2",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+180E",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+200B",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+200D",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+200F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2028",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2029",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+202A",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+202C",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+202E",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2060",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2062",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2064",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+2066",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+206A",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+206F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+FEFF",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+FFF9",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+FFFA",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+FFFB",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+110BD",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+110CD",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+13430",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+13437",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1343F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1BCA0",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1BCA1",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1BCA3",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1D173",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1D176",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+1D17A",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+E0001",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+E0020",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+E004F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+E007F",
+      "rejected": true
+    },
+    {
+      "codepoint": "U+0020",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+007E",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+2000",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+2010",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+2026",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+20AC",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+3042",
+      "rejected": false
+    },
+    {
+      "codepoint": "U+1F600",
+      "rejected": false
+    }
+  ]
+}

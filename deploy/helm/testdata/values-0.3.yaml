@@ -1,0 +1,128 @@
+# A values file of a 0.3.24 deployment (an in-cluster, operator-mode cluster, AWS
+# account, sign-in subjects and a config agent). The 0.4 chart must render it
+# unchanged.
+aws:
+  accounts:
+    sandbox:
+      id: '992623982979'
+      roles:
+        readonly:
+          allowed_actions:
+          - s3:ListAllMyBuckets
+          - ec2:DescribeRegions
+          - ec2:DescribeInstances
+          allowed_resources:
+          - '*'
+          arn: arn:aws:iam::992623982979:role/aja-target-readonly
+          max_ttl: 1h
+      saml_provider_arn: arn:aws:iam::992623982979:saml-provider/aja
+  enabled: true
+  max_ttl: 1h
+  region: eu-west-2
+  saml:
+    existingSecret: aja-saml
+backup:
+  enabled: true
+  persistence:
+    existingClaim: aja-server-backups-nfs
+config:
+  agents:
+    assistant:
+      token_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+  bootstrap_person: gracie
+  clusters:
+    prod:
+      api_server: https://192.0.2.160:6443
+      ca_file: /etc/kube-ca/ca.crt
+      identity_namespace: aja-identities
+      mode: operator
+      namespaces:
+        aja-lab:
+          resources:
+            deployments.apps:
+            - get
+            - list
+            - patch
+            pods:
+            - get
+            - list
+            - delete
+            pods/log:
+            - get
+      token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+  hosts:
+    poc:
+      address: 127.0.0.1:2222
+      host_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExampl
+      logins:
+      - gracie
+  listen: 0.0.0.0:8740
+  oidc:
+    button_label: Sign in with Authentik
+    client_id: aja-example
+    client_secret_file: /etc/aja-secrets/oidc_secret
+    issuer: https://sso.example.com/application/o/aja-prod/
+    subjects:
+      subject-gracie: gracie
+  policy:
+    approval_window_seconds: 600
+    k8s_max_ttl_seconds: 3600
+    max_ttl_seconds: 3600
+  proxy_hops: 1
+  public_url: https://aja.example.com
+  trusted_proxies:
+  - 10.42.0.0/16
+  webhooks:
+  - format: loki
+    labels:
+      instance: aja.example.com
+    name: loki
+    url: https://loki.example.com/loki/api/v1/push
+  - format: slack
+    name: slack
+    url_file: /etc/aja-secrets/slack_url
+fullnameOverride: aja-server
+gateway:
+  enabled: true
+  parentRefs:
+  - name: edge
+    namespace: envoy-gateway-system
+    sectionName: https
+image:
+  repository: registry.example.com/aja/aja-server
+  tag: 0.3.24
+imagePullSecret:
+  externalSecret:
+    enabled: true
+    name: docker-pull-secret
+    registry: registry.example.com
+    remoteKey: registry/pull
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: vault-backend
+imagePullSecrets:
+- name: docker-pull-secret
+ingress:
+  enabled: false
+  host: aja.example.com
+networkPolicy:
+  enabled: true
+persistence:
+  existingClaim: aja-state
+rbac:
+  k8sConnector:
+    clusterRole: aja-operator-client
+    enabled: true
+secrets:
+  # Added for 0.4.9: the Secret holds ca_key (the upgrade note says to list it).
+  keys: [ca_key]
+  externalSecret:
+    enabled: true
+    remoteKey: aja/server
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: vault-backend
+serviceAccount:
+  create: true
+  name: aja-server

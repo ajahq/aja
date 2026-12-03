@@ -1,0 +1,91 @@
+# Values of the aja-server chart for the kind quick start. kind.sh adds the
+# image, public_url and rp_id.
+# The Service is aja-server, for the TLS proxy.
+fullnameOverride: aja-server
+
+persistence:
+  enabled: true
+backup:
+  enabled: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# The chart needs one secrets option. This one makes an empty Secret: aja makes
+# its own SSH CA key on the state volume. A real install uses a Secret that
+# you made, or an ExternalSecret.
+secrets:
+  create:
+    enabled: true
+
+# aja reaches the Kubernetes API with its own pod token. It may only create,
+# get, list and delete AccessGrant objects. The operator chart makes the role.
+rbac:
+  k8sConnector:
+    enabled: true
+    clusterRole: aja-operator-client
+
+config:
+  listen: 0.0.0.0:8740
+  # The TLS proxy is the only program that sends X-Forwarded-For. It runs as a
+  # pod, so the pod network of the kind cluster (kind-config.yaml fixes it) is
+  # the widest range aja needs to trust. Without this, the approval page shows
+  # the address of the proxy pod and not of the browser.
+  trusted_proxies:
+    - 10.244.0.0/16
+  bootstrap_person: alice
+  policy:
+    approval_window_seconds: 600
+
+# The three policy texts of a new install. aja copies them at its first start.
+policy:
+  people: |
+    roles {
+      owners = ["alice"]
+    }
+
+    team "ops" {
+      members = ["alice"]
+    }
+
+    governance {
+      rules_approvers   = ["ops"]
+      targets_approvers = ["ops"]
+      people_approvers  = ["ops"]
+    }
+  targets: |
+    limits {
+      ssh_max_ttl = "1h"
+      k8s_max_ttl = "1h"
+    }
+
+    # mode = "operator": the cluster, not aja, checks the passkey signature
+    # and makes the access. The two files are the ones the chart projects.
+    cluster "quickstart" {
+      mode               = "operator"
+      api                = "https://kubernetes.default.svc"
+      ca_file            = "kube-ca.crt"
+      token_file         = "kube-token"
+      identity_namespace = "aja-identities"
+      namespace "demo" {
+        resource "pods" {
+          verbs = ["get", "list"]
+        }
+        resource "pods/log" {
+          verbs = ["get"]
+        }
+      }
+    }
+  rules: |
+    rule "demo-pods" {
+      agents = ["label:demo"]
+      k8s {
+        cluster    = "quickstart"
+        namespaces = ["demo"]
+        resources  = ["pods"]
+        verbs      = ["get", "list"]
+      }
+      max_ttl   = "15m"
+      approvers = ["ops"]
+    }

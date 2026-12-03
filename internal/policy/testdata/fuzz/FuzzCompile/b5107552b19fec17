@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("group \"g\" {\n  description = \"\U00032600\"\n  members = [\"a\"]\n}\n")

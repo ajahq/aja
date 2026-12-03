@@ -1,0 +1,102 @@
+{
+  "description": "b64u: base64url without padding. Decoders MUST reject `=` (padding), characters outside [A-Za-z0-9_-] (bad character), lengths congruent to 1 mod 4, and non-zero trailing bits (a string that does not re-encode to itself). Each case gives the exact verdict: ok with the decoded byte length, or the failure reason.",
+  "cases": [
+    {
+      "input": "",
+      "ok": true,
+      "bytes_b64u": "",
+      "length": 0
+    },
+    {
+      "input": "QQ",
+      "ok": true,
+      "bytes_b64u": "QQ",
+      "length": 1
+    },
+    {
+      "input": "QQQ",
+      "ok": true,
+      "bytes_b64u": "QQQ",
+      "length": 2
+    },
+    {
+      "input": "QQQQ",
+      "ok": true,
+      "bytes_b64u": "QQQQ",
+      "length": 3
+    },
+    {
+      "input": "AAAA",
+      "ok": true,
+      "bytes_b64u": "AAAA",
+      "length": 3
+    },
+    {
+      "input": "QaZ9",
+      "ok": true,
+      "bytes_b64u": "QaZ9",
+      "length": 3
+    },
+    {
+      "input": "QQQQQQ",
+      "ok": true,
+      "bytes_b64u": "QQQQQQ",
+      "length": 4
+    },
+    {
+      "input": "Q==",
+      "ok": false,
+      "reason": "padding"
+    },
+    {
+      "input": "abcd=",
+      "ok": false,
+      "reason": "padding"
+    },
+    {
+      "input": "a+b",
+      "ok": false,
+      "reason": "bad character"
+    },
+    {
+      "input": "a/b",
+      "ok": false,
+      "reason": "bad character"
+    },
+    {
+      "input": "a b",
+      "ok": false,
+      "reason": "bad character"
+    },
+    {
+      "input": "a\t",
+      "ok": false,
+      "reason": "bad character"
+    },
+    {
+      "input": "Q",
+      "ok": false,
+      "reason": "length 1 mod 4"
+    },
+    {
+      "input": "Q====",
+      "ok": false,
+      "reason": "padding"
+    },
+    {
+      "input": "AB",
+      "ok": false,
+      "reason": "non-zero trailing bits"
+    },
+    {
+      "input": "AC",
+      "ok": false,
+      "reason": "non-zero trailing bits"
+    },
+    {
+      "input": "AR",
+      "ok": false,
+      "reason": "non-zero trailing bits"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+image:
+  repository: registry.example.com/aja/aja-server
+  tag: "0.1.1"
+aws:
+  enabled: true
+  region: eu-west-2
+  max_ttl: 1h
+  source_ip: ["203.0.113.4/32"]
+  saml:
+    existingSecret: aja-aws-saml
+config:
+  listen: 0.0.0.0:8740
+secrets:
+  existingSecret: aja-secrets
+policy:
+  people: |
+    roles {
+      owners = ["gracie"]
+    }
+    team "ops" {
+      members = ["gracie"]
+    }
+    governance {
+      rules_approvers = ["ops"]
+      targets_approvers = ["ops"]
+      people_approvers = ["ops"]
+    }
+  targets: |
+    aws_account "prod" {
+      id                = "123456789012"
+      saml_provider_arn = "arn:aws:iam::123456789012:saml-provider/aja"
+      role "deploy" {
+        arn               = "arn:aws:iam::123456789012:role/aja-deploy"
+        max_ttl           = "1h"
+        allowed_actions   = ["s3:GetObject", "s3:ListBucket"]
+        allowed_resources = ["arn:aws:s3:::example-bucket", "arn:aws:s3:::example-bucket/*"]
+      }
+    }
+  rules: |
+    rule "read-bucket" {
+      aws {
+        account   = "prod"
+        role      = "deploy"
+        actions   = ["s3:GetObject"]
+        resources = ["arn:aws:s3:::example-bucket/*"]
+      }
+      max_ttl   = "30m"
+      approvers = ["ops"]
+    }

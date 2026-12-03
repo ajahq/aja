@@ -1,0 +1,55 @@
+# Values of the install test (scripts/chart-install-test.sh), for a throwaway
+# kind cluster. They exercise the paths that only a real cluster checks:
+# the init container, a Secret mounted read-only, a projected token and CA in
+# targets/, a PersistentVolumeClaim, a NetworkPolicy with egress, limits.
+# The script adds: image.repository, image.tag, secrets.create.caKey (a key
+# made for the run), the three policy texts (the seed-*.aja files) and
+# networkPolicy.egress.apiServerCIDRs (found at run time).
+image:
+  pullPolicy: IfNotPresent
+ingress:
+  enabled: false
+  host: aja.ci.invalid
+  # With tls on, public_url is https, so the server logs no warning about http.
+  tls:
+    enabled: true
+secrets:
+  keys: [ca_key]
+  create:
+    enabled: true
+rbac:
+  k8sConnector:
+    enabled: true
+    # The chart makes the issuer ClusterRole of direct mode (service accounts
+    # and their tokens, roles and role bindings; no escalate, no bind) and
+    # binds it. The seed target grants get and list on pods, so aja must hold
+    # them to grant them.
+    createClusterRole: true
+    grantableRules:
+      - apiGroups: [""]
+        resources: [pods]
+        verbs: [get, list]
+persistence:
+  enabled: true
+backup:
+  enabled: false
+networkPolicy:
+  enabled: true
+  allowFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: default
+  egress:
+    enabled: true
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+config:
+  listen: 0.0.0.0:8740
+  bootstrap_person: ci
+  policy:
+    approval_window_seconds: 600

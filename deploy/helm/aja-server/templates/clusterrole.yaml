@@ -1,0 +1,58 @@
+{{- /*
+The issuer ClusterRole of the direct-mode Kubernetes connector, made by the
+chart when rbac.k8sConnector.createClusterRole is true. It holds only what
+the connector needs to issue access (service accounts and their tokens, roles
+and role bindings) and the rules the deployer lists in
+rbac.k8sConnector.grantableRules (the most a role that aja makes may grant:
+Kubernetes lets a role hold only what its maker holds). It never holds
+escalate, bind, impersonate or "*", and the render fails if a listed rule does.
+*/ -}}
+{{- if .Values.rbac.k8sConnector.createClusterRole }}
+{{- if not .Values.rbac.k8sConnector.enabled }}
+{{- fail "rbac.k8sConnector.createClusterRole needs rbac.k8sConnector.enabled=true: the chart binds the role it makes" }}
+{{- end }}
+{{- if .Values.rbac.k8sConnector.clusterRole }}
+{{- fail "set rbac.k8sConnector.clusterRole or rbac.k8sConnector.createClusterRole, not both: the chart binds one ClusterRole" }}
+{{- end }}
+{{- range $i, $rule := .Values.rbac.k8sConnector.grantableRules }}
+{{- if not (and $rule.apiGroups $rule.resources $rule.verbs) }}
+{{- fail (printf "rbac.k8sConnector.grantableRules[%d] needs apiGroups, resources and verbs (each a non-empty list)" $i) }}
+{{- end }}
+{{- range $key, $_ := $rule }}
+{{- if not (has $key (list "apiGroups" "resources" "verbs" "resourceNames")) }}
+{{- fail (printf "rbac.k8sConnector.grantableRules[%d] has the key %q: only apiGroups, resources, verbs and resourceNames are allowed" $i $key) }}
+{{- end }}
+{{- end }}
+{{- range $key := list "apiGroups" "resources" "verbs" "resourceNames" }}
+{{- range $v := (get $rule $key | default list) }}
+{{- if eq (toString $v) "*" }}
+{{- fail (printf "rbac.k8sConnector.grantableRules[%d].%s contains \"*\": aja never holds a wildcard right. Name each one" $i $key) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- range $v := $rule.verbs }}
+{{- if has (lower (toString $v)) (list "escalate" "bind" "impersonate") }}
+{{- fail (printf "rbac.k8sConnector.grantableRules[%d] has the verb %q: aja never holds escalate, bind or impersonate" $i $v) }}
+{{- end }}
+{{- end }}
+{{- end }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "aja-server.fullname" . }}-issuer
+  labels:
+    {{- include "aja-server.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [create, get, list, delete]
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    verbs: [create]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: [create, get, list, delete]
+{{- range .Values.rbac.k8sConnector.grantableRules }}
+  - {{ toYaml . | nindent 4 | trim }}
+{{- end }}
+{{- end }}

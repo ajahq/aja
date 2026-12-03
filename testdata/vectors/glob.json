@@ -1,0 +1,70 @@
+{
+  "description": "Glob: '*' matches any run of characters (including empty and '/'); every other character, including '?', is literal; whole-string match.",
+  "cases": [
+    {
+      "pattern": "s3:Get*",
+      "value": "s3:GetObject",
+      "match": true
+    },
+    {
+      "pattern": "s3:Get*",
+      "value": "s3:PutObject",
+      "match": false
+    },
+    {
+      "pattern": "arn:aws:s3:::example-bucket/*",
+      "value": "arn:aws:s3:::example-bucket/a/b.txt",
+      "match": true
+    },
+    {
+      "pattern": "arn:aws:s3:::example-bucket/*",
+      "value": "arn:aws:s3:::example-bucket-2/a",
+      "match": false
+    },
+    {
+      "pattern": "*",
+      "value": "",
+      "match": true
+    },
+    {
+      "pattern": "",
+      "value": "",
+      "match": true
+    },
+    {
+      "pattern": "",
+      "value": "a",
+      "match": false
+    },
+    {
+      "pattern": "a*b*c",
+      "value": "abc",
+      "match": true
+    },
+    {
+      "pattern": "a*b*c",
+      "value": "axxbyyc",
+      "match": true
+    },
+    {
+      "pattern": "a*b*c",
+      "value": "axxbyy",
+      "match": false
+    },
+    {
+      "pattern": "*.example.com",
+      "value": "web1.example.com",
+      "match": true
+    },
+    {
+      "pattern": "a?c",
+      "value": "abc",
+      "match": false
+    },
+    {
+      "pattern": "a?c",
+      "value": "a?c",
+      "match": true
+    }
+  ]
+}

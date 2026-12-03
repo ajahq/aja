@@ -1,0 +1,33 @@
+{{- if and .Values.metrics.enabled .Values.metrics.serviceMonitor.enabled }}
+{{- $secretName := .Values.secrets.existingSecret }}
+{{- if .Values.secrets.externalSecret.enabled }}
+{{- $secretName = include "aja-server.fullname" . }}
+{{- end }}
+{{- if .Values.secrets.create.enabled }}
+{{- $secretName = .Values.secrets.create.name | default (include "aja-server.fullname" .) }}
+{{- end }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "aja-server.fullname" . }}
+  labels:
+    {{- include "aja-server.labels" . | nindent 4 }}
+    {{- with .Values.metrics.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "aja-server.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval }}
+      {{- if .Values.metrics.tokenKey }}
+      authorization:
+        type: Bearer
+        credentials:
+          name: {{ $secretName }}
+          key: {{ .Values.metrics.tokenKey }}
+      {{- end }}
+{{- end }}

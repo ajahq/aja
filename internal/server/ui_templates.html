@@ -1,0 +1,1053 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2457d6">
+<meta name="aja-rp_id" content="{{.RPID}}">
+<meta name="aja-credential_ids" content='{{.CredentialIDsJS}}'>
+{{if .MetaKey}}<meta name="aja-{{.MetaKey}}" content="{{.MetaValue}}">{{end}}
+{{if .Meta2Key}}<meta name="aja-{{.Meta2Key}}" content="{{.Meta2Value}}">{{end}}
+{{if .CanChangePolicy}}<meta name="aja-can_change_policy" content="1">{{end}}
+<meta name="aja-role" content="{{.Role}}">{{if .OIDCLabel}}
+<meta name="aja-oidc_label" content="{{.OIDCLabel}}">{{end}}
+<title>{{.Title}} · aja</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{{if .SignedIn}}
+<a id="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="wordmark" href="/" aria-label="aja, agent just-in-time access — Inbox"><span class="wordmark-name">aja</span><span class="wordmark-tag">agent just-in-time access</span></a>
+  <nav>
+    <a href="/" class="{{if eq .Page "inbox"}}active{{end}}" {{if eq .Page "inbox"}}aria-current="page"{{end}} data-attn-label="Inbox">Inbox<span class="badge" id="nav-count" data-attention="inbox" hidden>{{.PendingCount}}</span></a>
+    <a href="/agents" class="{{if eq .Page "agents"}}active{{end}}" {{if or (eq .Page "agents") (eq .Page "agent")}}aria-current="page"{{end}} data-attn-label="Agents">Agents<span class="badge" data-attention="agents" hidden></span></a>
+    <a href="/people" class="{{if eq .Page "people"}}active{{end}}" {{if eq .Page "people"}}aria-current="page"{{end}} data-attn-label="People">People<span class="badge" data-attention="people" hidden></span></a>
+    <a href="/targets" class="{{if eq .Page "targets"}}active{{end}}" {{if eq .Page "targets"}}aria-current="page"{{end}} data-attn-label="Targets">Targets<span class="badge" data-attention="targets" hidden></span></a>
+    <a href="/rules" class="{{if eq .Page "rules"}}active{{end}}" {{if eq .Page "rules"}}aria-current="page"{{end}} data-attn-label="Rules">Rules<span class="badge" data-attention="rules" hidden></span></a>
+    <a href="/history" class="{{if eq .Page "history"}}active{{end}}" {{if eq .Page "history"}}aria-current="page"{{end}}>History</a>
+    <a href="/docs" class="{{if eq .Page "docs"}}active{{end}}" {{if eq .Page "docs"}}aria-current="page"{{end}}>Docs</a>
+  </nav>
+  <span class="spacer"></span>
+  <div class="account">
+    <button class="signout account-btn" id="account-btn" aria-haspopup="true" aria-expanded="false">{{.Name}}</button>{{if or (eq .Role "owner") (eq .Role "admin")}}<span class="attn-dot" data-attention="site" hidden></span>{{end}}
+    <div class="menu account-menu" id="account-menu" hidden>
+      <p class="muted small account-line" id="account-line">Signed in as {{.Meta2Value}} · {{if eq .Role "owner"}}Owner{{else if eq .Role "admin"}}Admin{{else if eq .Role "member"}}Member{{end}}</p>
+      <a class="btn" href="/settings">Your settings</a>
+      {{if .CanSite}}<a class="btn" href="/site" data-attn-label="Site settings">Site settings<span class="badge" data-attention="site" hidden></span></a>
+      <a class="btn" href="/report">Report</a>
+      {{end}}<a class="btn" href="/docs">Docs</a>
+      <hr>
+      <button id="signout" class="signout-item">Sign out</button>
+    </div>
+  </div>
+</header>
+<nav class="tabbar" aria-label="Main">
+  <a href="/" class="{{if eq .Page "inbox"}}active{{end}}" {{if eq .Page "inbox"}}aria-current="page"{{end}} data-attn-label="Inbox">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.4 8.6-8 9.9C7.4 20.6 4 17 4 12V7l8-4z"/></svg>
+    <span>Inbox<span class="badge tabbadge" id="tab-count" data-attention="inbox" hidden>{{.PendingCount}}</span></span>
+  </a>
+  <a href="/agents" class="{{if eq .Page "agents"}}active{{end}}" {{if or (eq .Page "agents") (eq .Page "agent")}}aria-current="page"{{end}} data-attn-label="Agents">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v2h-2v1.1A6 6 0 0 1 18 11v1h2v4h-2v1a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-1H4v-4h2v-1a6 6 0 0 1 5-5.9V4H9V2zm-1 9v6h8v-6a4 4 0 0 0-8 0zm2 1.5a1.2 1.2 0 1 1 0 .01zm4 0a1.2 1.2 0 1 1 0 .01z"/></svg>
+    <span>Agents<span class="badge tabbadge" data-attention="agents" hidden></span></span>
+  </a>
+  <a href="/people" class="{{if eq .Page "people"}}active{{end}}" {{if eq .Page "people"}}aria-current="page"{{end}} data-attn-label="People">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-3.3 0-8 1.7-8 5v2h16v-2c0-3.3-4.7-5-8-5zm8-2a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm1 2.1c1.4.9 2 2.1 2 2.9v2h2v-2c0-2-2.2-3.7-4-4.4z"/></svg>
+    <span>People<span class="badge tabbadge" data-attention="people" hidden></span></span>
+  </a>
+  <a href="/targets" class="{{if eq .Page "targets"}}active{{end}}" {{if eq .Page "targets"}}aria-current="page"{{end}} data-attn-label="Targets">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm0-14a6 6 0 1 0 6 6 6 6 0 0 0-6-6zm0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm0-6a2 2 0 1 0 2 2 2 2 0 0 0-2-2z"/></svg>
+    <span>Targets<span class="badge tabbadge" data-attention="targets" hidden></span></span>
+  </a>
+  <a href="/rules" class="{{if eq .Page "rules"}}active{{end}}" {{if eq .Page "rules"}}aria-current="page"{{end}} data-attn-label="Rules">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+    <span>Rules<span class="badge tabbadge" data-attention="rules" hidden></span></span>
+  </a>
+  <a href="/history" class="{{if eq .Page "history"}}active{{end}}" {{if eq .Page "history"}}aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-2.5A7.5 7.5 0 1 1 12 4.5V8l5-4-5-4v2z"/></svg>
+    <span>History</span>
+  </a>
+  <a href="/docs" class="{{if eq .Page "docs"}}active{{end}}" {{if eq .Page "docs"}}aria-current="page"{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6V2zm7 1.5V7h3.5L13 3.5zM8 11h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+    <span>Docs</span>
+  </a>
+</nav>
+<script src="/static/nav.js"></script>
+{{end}}
+<div id="shell">
+{{if .SignedIn}}
+<nav class="sidebar" id="sidebar" aria-label="Main">
+  <a class="wordmark" href="/" aria-label="aja, agent just-in-time access — Inbox"><span class="wordmark-name">aja</span><span class="wordmark-tag">agent just-in-time access</span></a>
+  <ul id="sidebar-links">
+    <li><a href="/" class="{{if eq .Page "inbox"}}active{{end}}" {{if eq .Page "inbox"}}aria-current="page"{{end}} data-attn-label="Inbox">Inbox<span class="badge" id="sidebar-count" data-attention="inbox" hidden>{{.PendingCount}}</span></a></li>
+    <li><a href="/agents" class="{{if eq .Page "agents"}}active{{end}}" {{if or (eq .Page "agents") (eq .Page "agent")}}aria-current="page"{{end}} data-attn-label="Agents">Agents<span class="badge" data-attention="agents" hidden></span></a></li>
+    <li><a href="/people" class="{{if eq .Page "people"}}active{{end}}" {{if eq .Page "people"}}aria-current="page"{{end}} data-attn-label="People">People<span class="badge" data-attention="people" hidden></span></a></li>
+    <li><a href="/targets" class="{{if eq .Page "targets"}}active{{end}}" {{if eq .Page "targets"}}aria-current="page"{{end}} data-attn-label="Targets">Targets<span class="badge" data-attention="targets" hidden></span></a></li>
+    <li><a href="/rules" class="{{if eq .Page "rules"}}active{{end}}" {{if eq .Page "rules"}}aria-current="page"{{end}} data-attn-label="Rules">Rules<span class="badge" data-attention="rules" hidden></span></a></li>
+    <li><a href="/history" class="{{if eq .Page "history"}}active{{end}}" {{if eq .Page "history"}}aria-current="page"{{end}}>History</a></li>
+    <li><a href="/docs" class="{{if eq .Page "docs"}}active{{end}}" {{if eq .Page "docs"}}aria-current="page"{{end}}>Docs</a></li>
+  </ul>
+  <div class="account">
+    <button class="signout account-btn" id="sidebar-account-btn" aria-haspopup="true" aria-expanded="false">{{.Name}}</button>{{if or (eq .Role "owner") (eq .Role "admin")}}<span class="attn-dot" data-attention="site" hidden></span>{{end}}
+    <div class="menu account-menu" id="sidebar-account-menu" hidden>
+      <p class="muted small account-line" id="sidebar-account-line">Signed in as {{.Meta2Value}} · {{if eq .Role "owner"}}Owner{{else if eq .Role "admin"}}Admin{{else if eq .Role "member"}}Member{{end}}</p>
+      <a class="btn" href="/settings">Your settings</a>
+      {{if .CanSite}}<a class="btn" href="/site" data-attn-label="Site settings">Site settings<span class="badge" data-attention="site" hidden></span></a>
+      <a class="btn" href="/report">Report</a>
+      {{end}}<a class="btn" href="/docs">Docs</a>
+      <hr>
+      <button id="sidebar-signout" class="signout-item">Sign out</button>
+    </div>
+  </div>
+</nav>
+{{end}}
+<main id="main" tabindex="-1">
+{{if .SignedIn}}<div id="pause-banner"></div>{{end}}
+{{if .RecoveryOwner}}<div class="banner banner-recovery" role="status">Owner recovery is on for {{.RecoveryOwner}}. Remove recovery_owner from the config and restart when done.</div>{{end}}
+{{if eq .Page "inbox"}}{{template "inbox_content" .}}{{else if eq .Page "request"}}{{template "request_content" .}}{{else if eq .Page "charter"}}{{template "charter_content" .}}{{else if eq .Page "history"}}{{template "history_content" .}}{{else if eq .Page "report"}}{{template "report_content" .}}{{else if eq .Page "people"}}{{template "people_content" .}}{{else if eq .Page "targets"}}{{template "targets_content" .}}{{else if eq .Page "agents"}}{{template "agents_content" .}}{{else if eq .Page "agent"}}{{template "agent_content" .}}{{else if eq .Page "pool"}}{{template "pool_content" .}}{{else if eq .Page "site"}}{{template "site_content" .}}{{else if eq .Page "notallowed"}}{{template "notallowed_content" .}}{{else if eq .Page "rules"}}{{template "rules_content" .}}{{else if eq .Page "settings"}}{{template "settings_content" .}}{{else if eq .Page "proposal"}}{{template "proposal_content" .}}{{else if eq .Page "notsetup"}}{{template "notsetup_content" .}}{{else if eq .Page "signin"}}{{template "signin_content" .}}{{else if eq .Page "docs"}}{{template "docs_content" .}}{{else}}{{template "setup_content" .}}{{end}}
+</main>
+</div>
+<script src="/static/util.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/tabs.js"></script>
+<script src="/static/keys.js" defer></script>
+{{if .SignedIn}}<script src="/static/pause.js"></script>{{end}}
+{{if .PageScript}}<script src="/static/{{.PageScript}}"></script>{{end}}
+{{range .PageScripts}}<script src="/static/{{.}}"></script>
+{{end}}
+</body>
+</html>
+{{end}}
+
+{{define "inbox_content"}}
+<div id="page-header"><h1>Inbox</h1></div>
+<!-- while the policy has no roles block, the
+     bootstrap person sees one card at the top of the Inbox that creates the
+     one bootstrap proposal and takes them to approve it with their passkey.
+     The server renders it only when the policy has no owner (a policy with
+     no roles block has none) and the signed-in person is the bootstrap
+     person (the only person who may propose the bootstrap proposal). -->
+{{if and .SignedIn (eq .Page "inbox") (eq .Role "member") .Bootstrap .NoRoles}}
+<section class="card" id="finish-setup" hidden>
+  <h2>Finish setup: make yourself the owner</h2>
+  <p class="muted small">This creates a proposal that names you as the owner in the People text. Then you approve it with your passkey.</p>
+  <div class="btnrow">
+    <button type="button" class="primary" id="finish-setup-btn">Make yourself the owner</button>
+  </div>
+  <p class="result" id="finish-setup-result" hidden></p>
+</section>
+{{end}}
+<!-- On a wide screen the tab panels sit on the left and the side
+     column on the right; below 1100px the side column sits above the
+     tabs. The side column is empty until it has content. -->
+<div class="inbox-cols">
+  <div class="inbox-main">
+    <div class="tabs" role="tablist" aria-label="Inbox">
+      <button type="button" role="tab" id="tabbtn-needs" aria-controls="tab-needs" data-tab="needs">Needs you<span class="badge" data-tab-count="needs" hidden></span></button>
+      <button type="button" role="tab" id="tabbtn-waiting" aria-controls="tab-waiting" data-tab="waiting">Waiting<span class="badge" data-tab-count="waiting" hidden></span></button>
+      <button type="button" role="tab" id="tabbtn-active" aria-controls="tab-active" data-tab="active">Active<span class="badge" data-tab-count="active" hidden></span></button>
+      <button type="button" role="tab" id="tabbtn-recent" aria-controls="tab-recent" data-tab="recent">Recent</button>
+    </div>
+    <section role="tabpanel" id="tab-needs" aria-labelledby="tabbtn-needs" data-tabpanel="needs">
+      <p class="muted small section-hint" id="needs-hint">Requests that need your approval. You decide them with your passkey.</p>
+      <p class="empty" id="needs-empty" hidden>Nothing needs you right now.</p>
+      <div id="needs-list"></div>
+      <h2 id="charter-waiting-title">Team-lead permissions waiting</h2>
+      <p class="muted small section-hint" id="charter-waiting-hint">A supervisor asks for a team-lead permission: its rules and its helper agents, for its stated hours.</p>
+      <div id="charter-waiting-list"></div>
+    </section>
+    <section role="tabpanel" id="tab-waiting" aria-labelledby="tabbtn-waiting" data-tabpanel="waiting">
+      <p class="muted small section-hint">Requests you cannot (yet) approve, or you already approved. They wait for the other approvers.</p>
+      <div id="waiting-list"></div>
+    </section>
+    <section role="tabpanel" id="tab-active" aria-labelledby="tabbtn-active" data-tabpanel="active">
+      <h2 id="active-use-title" tabindex="-1">Access in use now</h2>
+      <p class="muted small section-hint" id="active-use-hint">Approved requests whose access has not ended. Each one ends by itself at the time shown.</p>
+      <div id="active-use-list"></div>
+      <p class="muted small section-hint">Permissions granted to supervisors. Revoke stops the helper agents at once.</p>
+      <h2 id="charter-active-title">Active team-lead permissions</h2>
+      <div id="charter-active-list"></div>
+      <h2>Active automatic approvals</h2>
+      <p class="muted small section-hint">Identical requests from these agents are approved automatically until the expiry. Revoke to stop.</p>
+      <div id="standing-list"></div>
+    </section>
+    <section role="tabpanel" id="tab-recent" aria-labelledby="tabbtn-recent" data-tabpanel="recent">
+      <p class="muted small section-hint">Requests that have been decided, newest first.</p>
+      <div id="recent-list"></div>
+    </section>
+    <p class="muted small" id="inbox-error" hidden></p>
+  </div>
+  <aside id="inbox-side" class="side"></aside>
+</div>
+{{end}}
+
+{{define "request_content"}}
+<!-- The request page in the console style: the header with the way back
+     to the Inbox and the time left to decide, the kind of the request,
+     the headline, the command, the scope as a definition list, the
+     reason, the check code and the Approve/Deny bar at the bottom.
+     On a wide screen the request details stay on the left and the
+     outcome sits in a sticky column on the right. #grant-section stays
+     the one container that a 404 hides, so it wraps both
+     columns; the outcome is outside it, because the "couldn't find this
+     request" message lives in the same place. -->
+<div class="req-page">
+  <!-- the whole grant section (Scope/Allowed headings, lists,
+       Duration, Agent's reason, Check code) is one container so a 404
+       hides it all. From 1100px its two halves are the two
+       columns of the page. -->
+  <div id="grant-section">
+    <div class="req-main">
+      <div id="req-details">
+        <div id="req-header">
+          <a href="/">‹ Inbox</a>
+          <span id="countdown-row"><span class="mono" id="countdown-deadline"></span></span>
+        </div>
+        <p id="kind-label" hidden></p>
+        <h1 class="sentence" id="headline"><span class="skeleton w75"></span><span class="skeleton w50"></span></h1>
+        <div class="row">
+          <span class="chip" id="state-chip">pending</span>
+          <span class="chip" id="risk-chip" hidden></span>
+          <span class="mono reqid" id="req-id" hidden></span>
+        </div>
+        <p class="muted small mono" id="req-source" hidden></p>
+        <div id="cmd-row">
+          <pre class="command-block" id="cmd-block" hidden>$ <span id="cmd"></span></pre>
+          <button type="button" class="ghost" id="copy-cmd" hidden>Copy</button>
+        </div>
+        <div id="fullshell" class="fullshell-banner" hidden>FULL SHELL</div>
+        <h2 id="scope-title">Scope</h2>
+        <dl class="scope scope-block" id="scope-block" hidden></dl>
+        <ul class="scope-list">
+          <li id="end-time-row" hidden><span class="k">End time</span><span class="v" id="end-time-value"></span></li>
+          <li id="quorum-row" hidden><span class="k">Approvals</span><span class="v" id="quorum-value"></span></li>
+        </ul>
+        <div class="allows-pair">
+          <div class="allows-col">
+            <h2 id="allowed-title">Allowed</h2>
+            <ul class="allows-list" id="allows-allowed" hidden></ul>
+          </div>
+          <div class="allows-col">
+            <h2 id="not-allowed-title" hidden>Not allowed</h2>
+            <ul class="allows-list" id="allows-not-allowed" hidden></ul>
+          </div>
+        </div>
+        <blockquote class="quote" id="reason" hidden><span class="reason-label">Reason, written by the agent</span><span id="reason-text"></span></blockquote>
+        <p class="digest" id="check-code" hidden>Check code <button type="button" class="ghost" id="digest" aria-expanded="false"></button></p>
+      </div>
+    </div>
+    <div class="req-side" id="request-side">
+      <div class="decision-panel">
+        <p class="cantoapprove" id="cannot-approve" hidden></p>
+        <div class="btnrow actions" id="actions">
+          <button class="danger" id="deny">Deny</button>
+          <button class="primary" id="approve">Approve</button>
+        </div>
+        <div class="standing-choice" id="standing-choice" hidden>
+          <span class="standing-label">Also allow identical requests for:</span>
+          <div class="standing-seg" role="radiogroup" aria-label="Also allow identical requests for">
+            <button type="button" class="standing-seg-btn active" data-seconds="0" role="radio" aria-checked="true">Off</button>
+            <button type="button" class="standing-seg-btn" data-seconds="3600" role="radio" aria-checked="false">1 h</button>
+            <button type="button" class="standing-seg-btn" data-seconds="14400" role="radio" aria-checked="false">4 h</button>
+            <button type="button" class="standing-seg-btn" data-seconds="28800" role="radio" aria-checked="false">8 h</button>
+          </div>
+          <p class="muted small" id="standing-note" hidden></p>
+        </div>
+        <p class="result" id="result" hidden aria-live="polite"></p>
+        <div class="approvals-block" id="progress-card">
+          <h2>Approvals</h2>
+          <div id="approvals-line" class="approvals-line"></div>
+          <div id="approvals-who" class="muted small"></div>
+        </div>
+        <p id="signin-hint" class="muted small" hidden></p>
+      </div>
+    </div>
+    <div class="req-more">
+      <section class="req-section" id="rule-card">
+        <h2>Rules that let the agent ask</h2>
+        <ul class="rules-list" id="rules-list"></ul>
+      </section>
+      <section class="req-section" id="timeline-card" hidden>
+        <h2>Timeline</h2>
+        <div id="timeline-list"></div>
+      </section>
+    </div>
+    <div class="actions-spacer" id="actions-spacer"></div>
+  </div>
+  <div id="decided" hidden>
+    <p class="decision" id="decided-text"></p>
+    <p class="decision" id="valid-until" hidden></p>
+  </div>
+</div>
+{{end}}
+
+{{define "charter_content"}}
+<h1 class="sentence" id="headline"><span class="skeleton w75"></span><span class="skeleton w50"></span></h1>
+<div class="card">
+  <div class="row">
+    <span class="chip" id="state-chip">pending</span>
+    <span class="mono reqid" id="charter-id"></span>
+  </div>
+  <ul class="scope-list">
+    <li><span class="k">Supervisor</span><span class="v" id="supervisor"></span></li>
+    <li><span class="k">Rules</span><span class="v" id="rules"></span></li>
+    <li><span class="k">Helper agents</span><span class="v" id="workers"></span></li>
+    <li><span class="k">Duration</span><span class="v" id="hours"></span></li>
+    <li id="countdown-row"><span class="k">Expires in</span><span class="v mono" id="countdown-deadline"></span></li>
+  </ul>
+  <blockquote class="quote" id="reason"><span class="reason-label">Supervisor's reason</span></blockquote>
+  <p class="digest">Check code <button type="button" class="ghost" id="digest" aria-expanded="false"></button></p>
+</div>
+<div id="decided" hidden>
+  <p class="decision" id="decided-text"></p>
+</div>
+<p class="result" id="result" hidden aria-live="polite"></p>
+<p class="cantoapprove" id="cannot-approve" hidden></p>
+<div class="btnrow actions" id="actions">
+  <button class="danger" id="deny">Deny</button>
+  <button class="primary" id="approve">Approve</button>
+</div>
+<div class="actions-spacer" id="actions-spacer"></div>
+{{end}}
+
+{{define "history_content"}}
+<div id="page-header"><h1>History</h1></div>
+<div class="tabs" role="tablist" aria-label="History">
+  <button type="button" role="tab" id="tabbtn-requests" aria-controls="tab-requests" data-tab="requests">Requests</button>
+  <button type="button" role="tab" id="tabbtn-audit" aria-controls="tab-audit" data-tab="audit">Audit</button>
+</div>
+<!-- The filter bar belongs to the whole page: the dates narrow the
+     request list and the audit log the same way. The audit fields (the
+     event, the agent, the person and the search) belong to the Audit
+     tab, so they are shown with it. -->
+<div class="filter-bar card" id="history-filters">
+  <div class="filter-field">
+    <label class="muted small" for="history-from">From</label>
+    <input type="date" id="history-from" data-filter autocomplete="off">
+  </div>
+  <div class="filter-field">
+    <label class="muted small" for="history-to">To</label>
+    <input type="date" id="history-to" autocomplete="off">
+  </div>
+  <div class="seg" role="group" aria-label="Quick date ranges">
+    <button type="button" class="seg-btn" id="history-today">Today</button>
+    <button type="button" class="seg-btn" id="history-7days">7 days</button>
+    <button type="button" class="seg-btn" id="history-30days">30 days</button>
+    <button type="button" class="seg-btn" id="history-all">All</button>
+  </div>
+  <div class="filter-field" data-audit-filter hidden>
+    <label class="muted small" for="audit-event">Event</label>
+    <select id="audit-event" autocomplete="off">
+      <option value="">All</option>
+      <option value="requested">requested</option>
+      <option value="approved">approved</option>
+      <option value="denied">denied</option>
+      <option value="issued">issued</option>
+      <option value="issue_failed">issue_failed</option>
+      <option value="auto_approved">auto_approved</option>
+      <option value="expired">expired</option>
+      <option value="revoked">revoked</option>
+      <option value="policy_applied">policy_applied</option>
+      <option value="charter_approved">charter_approved</option>
+      <option value="workers_revoked">workers_revoked</option>
+    </select>
+  </div>
+  <div class="filter-field" data-audit-filter hidden>
+    <label class="muted small" for="audit-agent">Agent</label>
+    <input type="text" id="audit-agent" list="audit-agent-list" autocomplete="off" placeholder="agent">
+    <datalist id="audit-agent-list"></datalist>
+  </div>
+  <div class="filter-field" data-audit-filter hidden>
+    <label class="muted small" for="audit-person">Person</label>
+    <input type="text" id="audit-person" list="audit-person-list" autocomplete="off" placeholder="person">
+    <datalist id="audit-person-list"></datalist>
+  </div>
+  <div class="filter-field filter-grow" data-audit-filter hidden>
+    <label class="muted small" for="audit-q">Search</label>
+    <input type="text" id="audit-q" data-filter data-filter-tab="audit" autocomplete="off" placeholder="search">
+  </div>
+  <div class="filter-actions">
+    <button type="button" class="ghost" id="history-clear">Clear</button>
+  </div>
+</div>
+<section role="tabpanel" id="tab-requests" aria-labelledby="tabbtn-requests" data-tabpanel="requests">
+  <div id="history-list"></div>
+  <p class="muted small" id="history-error" hidden></p>
+</section>
+<section role="tabpanel" id="tab-audit" aria-labelledby="tabbtn-audit" data-tabpanel="audit">
+  <div class="btnrow">
+    <a class="btn" id="audit-export-jsonl" href="/api/audit/export?format=jsonl">Download JSONL</a>
+    <a class="btn" id="audit-export-csv" href="/api/audit/export?format=csv">Download CSV</a>
+  </div>
+  <div id="audit-list"></div>
+  <div class="btnrow" id="audit-more-row" hidden>
+    <button type="button" class="ghost" id="audit-more">Load more</button>
+  </div>
+  <p class="muted small" id="audit-error" hidden></p>
+</section>
+{{end}}
+
+{{define "agent_content"}}
+<!-- The agent detail page (/agents/{name}). The data comes from
+     GET /api/agents/{name} (session); the actions are shown by the viewer's
+     role (aja-role meta tag): Suspend for admins, Resume and Remove for
+     owners, Rename for admins of an enrolled agent. No native dialogs: the
+     in-page confirm steps and the passkey ceremony replace them. -->
+<a class="muted small" href="/agents" id="agent-back">&larr; All agents</a>
+<div class="agent-header">
+  <h1 id="agent-title"><span class="skeleton w50"></span></h1>
+  <div class="btnrow actions" id="agent-actions"></div>
+</div>
+<p class="muted" id="agent-id" hidden></p>
+<p class="muted small" id="agent-inactive-note" hidden></p>
+<p class="muted small"><a id="agent-history" href="/history#audit">History of this agent</a></p>
+<div class="card">
+  <div class="row">
+    <span class="chip" id="agent-status-chip"></span>
+    <span class="chip chip-agent" id="agent-source-chip"></span>
+  </div>
+  <ul class="scope-list" id="agent-facts"></ul>
+</div>
+<section class="card" id="agent-labels" hidden>
+  <h2>Labels</h2>
+  <p class="muted small" id="agent-labels-note"></p>
+  <div class="row"><span class="label-chips" id="agent-labels-chips"></span></div>
+  <div class="row" id="agent-labels-edit" hidden>
+    <label class="muted small" for="agent-labels-input">Labels, separated by spaces or commas</label>
+    <input type="text" id="agent-labels-input" maxlength="600" autocomplete="off" aria-describedby="agent-labels-hint">
+    <p class="muted small" id="agent-labels-hint">Up to 16 labels. Each is 1 to 32 lowercase letters, digits or '-', starting with a letter. Changing labels changes which rules cover this agent: its waiting requests, standing approvals and team-lead permissions end. Access already given runs until it ends.</p>
+  </div>
+  <div class="btnrow">
+    <button type="button" id="agent-labels-btn" hidden>Edit labels</button>
+    <button type="button" id="agent-labels-cancel" hidden>Cancel</button>
+  </div>
+</section>
+<section class="card" id="agent-teams" hidden>
+  <h2>Teams and rules that name it</h2>
+  <div class="chips" id="agent-teams-chips"></div>
+  <div class="chips" id="agent-rules-chips"></div>
+</section>
+<section class="card" id="agent-charter" hidden>
+  <h2>Team-lead permissions</h2>
+  <ul class="list" id="agent-charter-list"></ul>
+</section>
+<section class="card" id="agent-requests" hidden>
+  <h2>Recent requests</h2>
+  <ul class="list" id="agent-request-list"></ul>
+</section>
+<section class="card" id="agent-keys" hidden>
+  <h2>Keys</h2>
+  <ul class="scope-list" id="agent-keys-list"></ul>
+</section>
+<p class="result" id="agent-result" hidden aria-live="polite"></p>
+<div class="actions-spacer" id="agent-actions-spacer"></div>
+{{end}}
+
+{{define "people_content"}}
+<div id="page-header"><h1>People</h1></div>
+<div id="model-page" data-text-name="people" hidden></div>
+<!-- while the policy has fewer
+     than two owners, a signed-in owner sees a non-blocking one-line note. -->
+{{if and .SignedIn (eq .Page "people") (eq .Role "owner")}}
+<p id="second-owner-note" hidden>Add a second owner as a backup. <a href="/docs/roles">See the docs</a></p>
+{{end}}
+<!-- an owner of a model whose
+     governance block writes two_person = false explicitly (the one-person
+     install) sees this note on the People page; the server renders it only
+     in that case (the page data's TwoPersonOff). -->
+{{if and .SignedIn (eq .Page "people") .TwoPersonOff}}
+<p id="two-person-note">The two-person rule is off because only one person can approve changes. Add a second approver, then turn it on in the People text. <a href="/docs/roles">See the docs</a></p>
+{{end}}
+<div class="tabs" role="tablist" aria-label="People page">
+  <button type="button" role="tab" id="tabbtn-people" aria-controls="tab-people" data-tab="people">People</button>
+  <button type="button" role="tab" id="tabbtn-teams" aria-controls="tab-teams" data-tab="teams">Teams</button>
+  {{if .CanChangePolicy}}<button type="button" role="tab" id="tabbtn-edit" aria-controls="tab-edit" data-tab="edit">People text</button>{{end}}
+  <button type="button" role="tab" id="tabbtn-changes" aria-controls="tab-changes" data-tab="changes" data-attn-label="Changes">Changes<span class="badge" data-attention="people" hidden></span></button>
+</div>
+<section role="tabpanel" id="tab-people" aria-labelledby="tabbtn-people" data-tabpanel="people">
+  <p class="muted small">Everyone with a passkey or a team. A passkey lets someone sign in; only membership in a team lets them approve anything.</p>
+  <div id="people-error" class="muted small" hidden></div>
+  <div id="people-list"></div>
+  <!-- sending and cancelling an invite needs the admin role. Who may invite is the server's
+       decision, not the page's: an admin (an owner is an admin too), and
+       the bootstrap person while the policy has no roles block (the same
+       check the invite endpoints use, canManageInvites). The page data
+       carries only the role, so the People tab asks the server: GET
+       /api/invites answers with the X-Aja-Can-Invite header, and
+       people.js shows the invite section to exactly those people.
+       Everybody else reads, where the invite form would be, why it is not
+       there. The section starts hidden for everybody who is not an admin,
+       so a form that cannot work never shows (no flashing). -->
+  <!-- The error line of the invite list lives OUTSIDE the invite section:
+       a failure to load the pending invites must not take the invite form
+       away from an admin, and the message must be visible whether the
+       section is shown or not. -->
+  <div id="invites-error" class="muted small" hidden></div>
+  <div id="invite-section"{{if not (or (eq .Role "owner") (eq .Role "admin"))}} hidden{{end}}>
+    <section class="card" id="invites-card">
+      <h2>Pending invites</h2>
+      <p class="muted small">One-time links waiting to be used. A new invite for the same name replaces the old one; the old link stops working.</p>
+      <ul class="list" id="invites-list"></ul>
+    </section>
+    <section class="invite-card">
+      <h2>Invite someone</h2>
+      <p class="muted small">Enter a name to get a one-time link. It lets them register a passkey on their own device, but they approve nothing until they are added to a team.</p>
+      <label class="muted small" for="invite-name">Name</label>
+      <input type="text" id="invite-name" maxlength="64" autocomplete="off" aria-describedby="invite-name-hint">
+      <p class="muted small" id="invite-name-hint">Lowercase letters, digits or '-', starting with a letter (e.g. sam or sam-ops).</p>
+      <label class="muted small" for="invite-ttl">Link works for</label>
+      <select id="invite-ttl">
+        <option value="1">1 hour</option>
+        <option value="24" selected>24 hours</option>
+        <option value="72">3 days</option>
+        <option value="168">7 days</option>
+      </select>
+      <div class="btnrow">
+        <button type="button" class="primary" id="invite-btn">Invite</button>
+      </div>
+      <p class="result" id="invite-msg" aria-live="polite" hidden></p>
+      <div id="invite-result" hidden>
+        <label class="muted small" for="invite-link">One-time link</label>
+        <input type="text" id="invite-link" readonly class="mono">
+        <div class="btnrow">
+          <button type="button" id="copy-link">Copy</button>
+        </div>
+        <p class="muted small" id="invite-expiry"></p>
+      </div>
+    </section>
+  </div>
+  {{if not (or (eq .Role "owner") (eq .Role "admin"))}}
+  <p class="muted small" id="invite-note" hidden>Only admins can send or cancel invites.</p>
+  {{end}}
+</section>
+<section role="tabpanel" id="tab-teams" aria-labelledby="tabbtn-teams" data-tabpanel="teams">
+  <p class="muted small">A team is a group of people. A team may approve requests and changes. A change to the People text adds or removes a team.</p>
+  <div id="teams-error" class="muted small" hidden></div>
+  <div id="teams-list">
+    <div class="skeleton-row" aria-hidden="true">
+      <span class="skeleton w75"></span>
+      <span class="skeleton w50"></span>
+      <span class="skeleton w25"></span>
+    </div>
+  </div>
+</section>
+
+{{if .CanChangePolicy}}
+<section role="tabpanel" id="tab-edit" aria-labelledby="tabbtn-edit" data-tabpanel="edit">
+  <section class="card" id="edit">
+    <h2 id="edit-title">People text</h2>
+    <p class="muted small">The People text holds the owners, the teams, the sign-in subjects and who approves each text. A change to it always needs an owner. Check finds errors. Review shows what changes, and why an owner must sign.</p>
+    <label for="edit-text" class="visually-hidden">People text</label>
+    <textarea id="edit-text" rows="18" spellcheck="false" autocomplete="off"></textarea>
+    <div class="btnrow">
+      <button type="button" id="check-btn">Check</button>
+      <button type="button" class="primary" id="edit-review-btn">Review</button>
+    </div>
+    <div id="edit-errors" hidden></div>
+  </section>
+  <section class="card" id="review" hidden>
+    <h2 id="review-title">Review</h2>
+    <p class="muted small">Model version <span id="review-version"></span>. The change is void if the model changes before it is approved.</p>
+    <div id="review-owner" hidden>
+      <h3>Why an owner must sign</h3>
+      <ul id="review-widenings"></ul>
+    </div>
+    <div id="review-meaning-wrap" hidden>
+      <h3>What the patterns cover</h3>
+      <ul id="review-meaning"></ul>
+    </div>
+    <button type="button" class="ghost" id="show-technical-details" aria-expanded="false">Show technical details</button>
+    <div id="review-diff" class="diff" hidden></div>
+    <label class="muted small" for="propose-summary">One-line summary of the change</label>
+    <input type="text" id="propose-summary" maxlength="200" autocomplete="off">
+    <div class="btnrow">
+      <button type="button" class="primary" id="propose-btn">Send for approval</button>
+    </div>
+    <div id="propose-result" hidden></div>
+  </section>
+</section>
+{{end}}
+<section role="tabpanel" id="tab-changes" aria-labelledby="tabbtn-changes" data-tabpanel="changes">
+  <h2>Pending changes</h2>
+  <div id="proposals-list"></div>
+  <p class="muted small" id="proposals-error" hidden></p>
+  <h2>History</h2>
+  <p class="muted small">Every version of the People text, newest first. Tap a version to read the text.</p>
+  <div id="policy-history-list"></div>
+  <p class="muted small" id="policy-history-error" hidden></p>
+</section>
+{{end}}
+
+{{define "targets_content"}}
+<div id="page-header"><h1>Targets</h1></div>
+<div id="model-page" data-text-name="targets" hidden></div>
+<p class="muted small">Targets are the hosts, the clusters and the AWS accounts that aja may reach. A target names a secret file by name. The file is in the secrets directory of the server.</p>
+<div class="tabs" role="tablist" aria-label="Targets page">
+  <button type="button" role="tab" id="tabbtn-targets" aria-controls="tab-targets" data-tab="targets">Targets</button>
+  {{if .CanChangePolicy}}<button type="button" role="tab" id="tabbtn-edit" aria-controls="tab-edit" data-tab="edit">Targets text</button>{{end}}
+  <button type="button" role="tab" id="tabbtn-changes" aria-controls="tab-changes" data-tab="changes" data-attn-label="Changes">Changes<span class="badge" data-attention="targets" hidden></span></button>
+</div>
+<section role="tabpanel" id="tab-targets" aria-labelledby="tabbtn-targets" data-tabpanel="targets">
+  <div id="targets-error" class="muted small" hidden></div>
+  <div id="targets-list">
+    <div class="skeleton-row" aria-hidden="true">
+      <span class="skeleton w75"></span>
+      <span class="skeleton w50"></span>
+      <span class="skeleton w25"></span>
+    </div>
+  </div>
+</section>
+
+{{if .CanChangePolicy}}
+<section role="tabpanel" id="tab-edit" aria-labelledby="tabbtn-edit" data-tabpanel="edit">
+  <section class="card" id="edit">
+    <h2 id="edit-title">Targets text</h2>
+    <p class="muted small">A change to the Targets text takes effect at once, with no restart. Check finds errors. Review shows what changes, and why an owner must sign.</p>
+    <button type="button" class="secondary" id="add-ssh-host">+ Add SSH host</button>
+    <div class="card" id="ssh-host-form" hidden>
+      <div class="form-row">
+        <label for="sshf-name" class="muted small">Name</label>
+        <input type="text" id="sshf-name" autocomplete="off">
+        <p class="field-error" id="sshf-name-error"></p>
+      </div>
+      <div class="form-row">
+        <label for="sshf-address" class="muted small">Address</label>
+        <input type="text" id="sshf-address" placeholder="192.0.2.10" autocomplete="off">
+        <p class="field-error" id="sshf-address-error"></p>
+      </div>
+      <div class="form-row">
+        <label for="sshf-port" class="muted small">Port</label>
+        <input type="number" id="sshf-port" value="22" min="1" max="65535" autocomplete="off">
+        <p class="field-error" id="sshf-port-error"></p>
+      </div>
+      <div class="form-row">
+        <label for="sshf-key" class="muted small">Host key</label>
+        <textarea id="sshf-key" rows="3" spellcheck="false" autocomplete="off"></textarea>
+        <p class="muted small">Paste the output of: ssh-keyscan -t ed25519 HOST</p>
+        <p class="field-error" id="sshf-key-error"></p>
+      </div>
+      <div class="form-row">
+        <label for="sshf-logins" class="muted small">Logins</label>
+        <input type="text" id="sshf-logins" autocomplete="off">
+        <p class="muted small">Comma-separated, for example agentic, deploy</p>
+        <p class="field-error" id="sshf-logins-error"></p>
+      </div>
+      <div class="btnrow">
+        <button type="button" id="sshf-cancel">Cancel</button>
+        <button type="button" class="primary" id="sshf-add">Add to text</button>
+      </div>
+    </div>
+    <label for="edit-text" class="visually-hidden">Targets text</label>
+    <textarea id="edit-text" rows="18" spellcheck="false" autocomplete="off"></textarea>
+    <div class="btnrow">
+      <button type="button" id="check-btn">Check</button>
+      <button type="button" class="primary" id="edit-review-btn">Review</button>
+    </div>
+    <div id="edit-errors" hidden></div>
+  </section>
+  <section class="card" id="review" hidden>
+    <h2 id="review-title">Review</h2>
+    <p class="muted small">Model version <span id="review-version"></span>. The change is void if the model changes before it is approved.</p>
+    <div id="review-owner" hidden>
+      <h3>Why an owner must sign</h3>
+      <ul id="review-widenings"></ul>
+    </div>
+    <div id="review-meaning-wrap" hidden>
+      <h3>What the patterns cover</h3>
+      <ul id="review-meaning"></ul>
+    </div>
+    <button type="button" class="ghost" id="show-technical-details" aria-expanded="false">Show technical details</button>
+    <div id="review-diff" class="diff" hidden></div>
+    <label class="muted small" for="propose-summary">One-line summary of the change</label>
+    <input type="text" id="propose-summary" maxlength="200" autocomplete="off">
+    <div class="btnrow">
+      <button type="button" class="primary" id="propose-btn">Send for approval</button>
+    </div>
+    <div id="propose-result" hidden></div>
+  </section>
+</section>
+{{end}}
+<section role="tabpanel" id="tab-changes" aria-labelledby="tabbtn-changes" data-tabpanel="changes">
+  <h2>Pending changes</h2>
+  <div id="proposals-list"></div>
+  <p class="muted small" id="proposals-error" hidden></p>
+  <h2>History</h2>
+  <p class="muted small">Every version of the Targets text, newest first. Tap a version to read the text.</p>
+  <div id="policy-history-list"></div>
+  <p class="muted small" id="policy-history-error" hidden></p>
+</section>
+{{end}}
+
+{{define "agents_content"}}
+<div id="page-header"><h1>Agents</h1></div>
+<div class="tabs" role="tablist" aria-label="Agents page">
+  <button type="button" role="tab" id="tabbtn-agents" aria-controls="tab-agents" data-tab="agents">Agents</button>
+  <button type="button" role="tab" id="tabbtn-waiting" aria-controls="tab-waiting" data-tab="waiting" data-attn-label="Waiting to join">Waiting to join<span class="badge" data-attention="agents" hidden></span></button>
+  <button type="button" role="tab" id="tabbtn-pools" aria-controls="tab-pools" data-tab="pools">Pools</button>
+</div>
+<section role="tabpanel" id="tab-agents" aria-labelledby="tabbtn-agents" data-tabpanel="agents">
+  <div id="pause-slot"></div>
+  <p class="muted small section-hint">Agents come from the server's config file or ask to join. Owners approve new agents. An agent that is not active stays in the list under Inactive.</p>
+  <div class="agents-filters">
+    <div class="seg agents-filter" id="agents-filter" role="radiogroup" aria-label="Show agents">
+      <button type="button" class="seg-btn" role="radio" aria-checked="true" data-show="active">Active</button>
+      <button type="button" class="seg-btn" role="radio" aria-checked="false" data-show="inactive">Inactive</button>
+      <button type="button" class="seg-btn" role="radio" aria-checked="false" data-show="all">All</button>
+    </div>
+    <div class="row" id="agents-label-filter-row" hidden>
+      <label class="muted small" for="agents-label-filter">Label</label>
+      <select id="agents-label-filter"><option value="">Any label</option></select>
+    </div>
+  </div>
+  <div id="agents-list"></div>
+  <p class="muted small" id="agents-error" hidden></p>
+</section>
+<section role="tabpanel" id="tab-waiting" aria-labelledby="tabbtn-waiting" data-tabpanel="waiting">
+  <!-- The pending enrollments. Owners get Approve (passkey over the
+       document bytes) and Deny; everyone else reads the read-only note.
+       agents.js shows the empty line when none are waiting. -->
+  <section id="waiting-section">
+    <p class="muted small" id="waiting-owner-note" hidden>An owner approves new agents.</p>
+    {{if and .Bootstrap .NoRoles}}<p class="muted small" id="waiting-setup-note" hidden>There is no owner yet. <a href="/">Make yourself the owner</a> to approve new agents.</p>{{end}}
+    <p class="empty" id="waiting-empty" hidden>No agent is waiting to join.</p>
+    <ul class="list" id="waiting-list"></ul>
+    <p class="muted small" id="enrollments-error" hidden></p>
+  </section>
+</section>
+<section role="tabpanel" id="tab-pools" aria-labelledby="tabbtn-pools" data-tabpanel="pools">
+  <!-- 0.3.14: agent pools. pools.js fills it (GET /api/pools, admins only). -->
+  <div id="pools-root"></div>
+</section>
+{{end}}
+
+{{define "pool_content"}}
+<!-- 0.3.14: one agent pool (/agents/pools/{name}). pools.js reads
+     GET /api/pools/{name}; every change is confirmed with a passkey. -->
+<a class="muted small" href="/agents#pools" id="pool-back">&larr; All pools</a>
+<div class="agent-header">
+  <h1 id="pool-title"><span class="skeleton w50"></span></h1>
+</div>
+<div id="pool-root"></div>
+{{end}}
+
+{{define "rules_content"}}
+<div id="page-header"><h1>Rules</h1></div>
+<p class="muted small">Rules decide which agents may request what, and who must approve it.</p>
+{{if .CanChangePolicy}}
+<div id="draft-banner" class="draft-banner" hidden>
+  <span id="draft-count"></span>
+  <div class="btnrow">
+    <button type="button" id="draft-discard">Discard changes</button>
+    <button type="button" class="primary" id="draft-review">Review</button>
+  </div>
+</div>
+{{end}}
+<div class="tabs" role="tablist" aria-label="Rules page">
+  <button type="button" role="tab" id="tabbtn-rules" aria-controls="tab-rules" data-tab="rules">Rules</button>
+  <button type="button" role="tab" id="tabbtn-edit" aria-controls="tab-edit" data-tab="edit">Policy text</button>
+  <button type="button" role="tab" id="tabbtn-changes" aria-controls="tab-changes" data-tab="changes" data-attn-label="Changes">Changes<span class="badge" data-attention="rules" hidden></span></button>
+</div>
+<section role="tabpanel" id="tab-rules" aria-labelledby="tabbtn-rules" data-tabpanel="rules">
+  {{if .CanChangePolicy}}
+  <div class="btnrow" id="access-actions" hidden>
+    <button type="button" class="ghost" id="edit-as-text" hidden>Edit as text</button>
+    <button type="button" class="primary" id="new-rule"><span class="btn-glyph" aria-hidden="true">+</span> New rule</button>
+  </div>
+  {{end}}
+  <div id="rules-error" class="muted small" hidden></div>
+  <div id="rules-list-access"></div>
+</section>
+{{if .CanChangePolicy}}
+<section role="tabpanel" id="tab-edit" aria-labelledby="tabbtn-edit" data-tabpanel="edit">
+  <section class="card" id="edit" hidden>
+    <h2 id="edit-title">Edit as text</h2>
+    <p class="muted small">The policy as text. Check validates it; Review builds the diff and the plain-English summary.</p>
+    <label for="edit-text" class="visually-hidden">Policy text</label>
+    <textarea id="edit-text" rows="18" spellcheck="false" autocomplete="off"></textarea>
+    <div class="btnrow">
+      <button type="button" id="check-btn">Check</button>
+      <button type="button" class="primary" id="edit-review-btn">Review</button>
+    </div>
+    <div id="edit-errors" hidden></div>
+  </section>
+</section>
+{{end}}
+<section role="tabpanel" id="tab-changes" aria-labelledby="tabbtn-changes" data-tabpanel="changes">
+  <h2>Pending changes</h2>
+  <div id="proposals-list"></div>
+  <p class="muted small" id="proposals-error" hidden></p>
+  <h2>Policy history</h2>
+  <p class="muted small">Every version of the policy, newest first. Tap a version to read the policy text.</p>
+  <div id="policy-history-list"></div>
+  <p class="muted small" id="policy-history-error" hidden></p>
+</section>
+{{if .CanChangePolicy}}
+<section class="card" id="form" hidden>
+  <h2 id="form-title"></h2>
+  <div id="form-body"></div>
+  <div class="btnrow" id="form-actions"></div>
+</section>
+
+<section class="card" id="review" hidden>
+  <h2 id="review-title">Review</h2>
+  <p class="muted small">What this change does, in plain English.</p>
+  <p class="muted small" id="review-note" hidden>Notes in the policy file (lines starting with #) will be removed when you save.</p>
+  <button type="button" class="ghost" id="show-technical-details" aria-expanded="false">Show technical details</button>
+  <div id="review-summary" class="summary-list"></div>
+  <div id="review-diff" class="diff" hidden></div>
+  <div id="review-errors" hidden></div>
+  <label class="muted small" for="propose-summary">One-line summary of the change</label>
+  <input type="text" id="propose-summary" maxlength="200" autocomplete="off">
+  <div class="btnrow">
+    <button type="button" class="primary" id="propose-btn">Send for approval</button>
+  </div>
+  <div id="propose-result" hidden></div>
+</section>
+{{end}}
+{{end}}
+
+{{define "settings_content"}}
+<div id="page-header"><h1>Your settings</h1>{{if .CanSite}}<span class="muted">Settings for the whole server are in <a href="/site">Site settings</a>.</span>{{end}}</div>
+<div class="tabs" role="tablist" aria-label="Your settings page">
+  <button type="button" role="tab" id="tabbtn-passkeys" aria-controls="tab-passkeys" data-tab="passkeys">Passkeys<span class="badge" data-tab-count="passkeys" hidden></span></button>
+  <button type="button" role="tab" id="tabbtn-notifications" aria-controls="tab-notifications" data-tab="notifications">Notifications<span class="badge" data-tab-count="notifications" hidden></span></button>
+  <button type="button" role="tab" id="tabbtn-appearance" aria-controls="tab-appearance" data-tab="appearance">Appearance</button>
+</div>
+<section role="tabpanel" id="tab-passkeys" aria-labelledby="tabbtn-passkeys" data-tabpanel="passkeys">
+  <div class="data-table-wrap">
+    <table class="data-table pk-table" id="passkey-list">
+      <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody id="passkey-body"></tbody>
+    </table>
+  </div>
+  <p class="muted small" id="passkeys-error" hidden></p>
+  <form id="add-form" class="settings-add" hidden>
+    <h2>Add a passkey</h2>
+    <label class="muted small" for="new-name">Name</label>
+    <input type="text" id="new-name" maxlength="64" autocomplete="off">
+    <div class="btnrow">
+      <button type="button" class="primary" id="add-btn">Add passkey</button>
+    </div>
+    <p class="muted small" id="add-result" hidden></p>
+  </form>
+</section>
+<section role="tabpanel" id="tab-notifications" aria-labelledby="tabbtn-notifications" data-tabpanel="notifications">
+  <div id="notify-view"></div>
+  <form id="notify-form" hidden></form>
+  <div id="notify-help" hidden></div>
+  <p class="muted small" id="notify-error" hidden></p>
+  <div id="slack-me-slot"></div>
+</section>
+<section role="tabpanel" id="tab-appearance" aria-labelledby="tabbtn-appearance" data-tabpanel="appearance">
+  <fieldset class="seg-radio">
+    <legend>Theme</legend>
+    <div class="seg-radio-group">
+      <label class="seg-radio-opt"><input type="radio" name="theme" id="theme-system" value="system" checked><span>System</span></label>
+      <label class="seg-radio-opt"><input type="radio" name="theme" id="theme-light" value="light"><span>Light</span></label>
+      <label class="seg-radio-opt"><input type="radio" name="theme" id="theme-dark" value="dark"><span>Dark</span></label>
+    </div>
+  </fieldset>
+</section>
+{{end}}
+
+{{define "site_content"}}
+<div id="page-header"><h1>Site settings</h1><span class="muted">Settings of the whole server. Your own passkeys and notifications are in <a href="/settings">Your settings</a>.</span></div>
+<div id="site-notifications-slot"></div>
+<div id="site-slack-slot"></div>
+<div id="site-ca-slot"></div>
+{{with .Site}}
+<section class="card" id="site-config">
+  <h2>Server settings</h2>
+  <p class="muted small">These settings live in the config file of the server. Change them there and restart the server.</p>
+  <ul class="scope-list">
+    <li><span class="k">Public URL</span><span class="v mono" id="site-public-url">{{.PublicURL}}</span></li>
+    <li><span class="k">ntfy servers</span><span class="v mono" id="site-ntfy">{{if .NTFYServer}}{{.NTFYServer}}{{else}}not set up{{end}}</span></li>
+    <li><span class="k">Webhooks</span><span class="v" id="site-webhooks">{{if .Webhooks}}{{range $i, $h := .Webhooks}}{{if $i}}, {{end}}<span class="mono">{{$h.Name}}</span> ({{$h.Format}}){{end}}{{else}}none{{end}}</span></li>
+    <li><span class="k">Agent inactivity</span><span class="v" id="site-inactive-days">{{if .InactiveDays}}suspended after {{.InactiveDays}} days without use{{else}}off{{end}}</span></li>
+    <li><span class="k">SSH CA</span><span class="v mono" id="site-ssh-ca">{{.SSHCAFingerprint}}</span> <a href="/ca.pub">public key</a></li>
+    <li><span class="k">Version</span><span class="v mono" id="site-version">{{.Version}}</span></li>
+  </ul>
+</section>
+{{end}}
+{{end}}
+
+{{define "notallowed_content"}}
+<div id="page-header"><h1>Not allowed</h1></div>
+<div class="card" id="not-allowed">
+  <p>You cannot open this page. It is for admins and owners.</p>
+  <p class="muted small">Ask an admin if you need a change. <a href="/">Back to the Inbox</a></p>
+</div>
+{{end}}
+
+{{define "report_content"}}
+<div id="page-header"><h1>Report</h1></div>
+<p class="muted small">What agents were given, who approved it, what is still alive and what changed. It is built from the audit log and the current state.</p>
+<div class="filter-bar card" id="report-filters">
+  <div class="filter-field">
+    <label class="muted small" for="report-from">From</label>
+    <input type="date" id="report-from" autocomplete="off">
+  </div>
+  <div class="filter-field">
+    <label class="muted small" for="report-to">To</label>
+    <input type="date" id="report-to" autocomplete="off">
+  </div>
+  <div class="seg" role="group" aria-label="Quick date ranges">
+    <button type="button" class="seg-btn" id="report-7days">7 days</button>
+    <button type="button" class="seg-btn" id="report-30days">30 days</button>
+  </div>
+  <div class="filter-actions">
+    <button type="button" id="report-apply">Show</button>
+  </div>
+</div>
+<div class="btnrow">
+  <a class="btn" id="report-export-csv" href="/api/report/export?format=csv">Download CSV</a>
+  <a class="btn" id="report-export-json" href="/api/report/export?format=json">Download JSON</a>
+</div>
+<p class="muted small" id="report-window" aria-live="polite"></p>
+<div id="report-body"></div>
+<p class="muted small" id="report-error" hidden></p>
+{{end}}
+
+{{define "proposal_content"}}
+<div id="page-header"><h1>Proposal</h1></div>
+<div class="prop-page">
+  <div class="prop-header">
+    <a href="/">‹ Inbox</a>
+    <span id="countdown-row">Expires in <span class="mono" id="countdown-deadline"></span></span>
+  </div>
+  <p class="muted small" id="proposal-headline"><span class="skeleton w50"></span></p>
+  <div class="row prop-meta">
+    <span class="chip chip-pending" id="proposal-chip">pending</span>
+    <span class="mono reqid" id="proposal-id"></span>
+    <span class="prop-approvals"><span class="prop-approvals-label">Approvals</span> <span class="approvals-line" id="approvals-line"></span></span>
+  </div>
+  <p class="approvals-who" id="approvals-who"></p>
+  <dl class="scope prop-summary">
+    <dt>Proposed by</dt><dd id="proposal-by"></dd>
+    <dt>Proposed</dt><dd id="proposal-when"></dd>
+    <dt>Summary</dt><dd id="proposal-summary-line"></dd>
+    <dt>Changes</dt><dd id="proposal-text-line"></dd>
+  </dl>
+  <div class="prop-owner" id="proposal-owner" hidden>
+    <h2>Why an owner must sign</h2>
+    <ul id="proposal-widenings"></ul>
+  </div>
+  <div class="prop-diff">
+    <div class="prop-diff-head"><h2>What changes</h2><span class="mono" id="proposal-diffstat"></span></div>
+    <div class="diff" id="proposal-diff"></div>
+    <ul class="muted small" id="proposal-label-notes" aria-label="What the patterns and the labels cover now" hidden></ul>
+  </div>
+  <p class="cantoapprove" id="cannot-approve" hidden></p>
+  <p class="result" id="result" hidden aria-live="polite"></p>
+  <div class="btnrow actions" id="actions">
+    <button class="danger" id="deny">Deny</button>
+    <button class="primary" id="approve">Approve</button>
+  </div>
+  <div class="actions-spacer" id="actions-spacer"></div>
+</div>
+{{end}}
+
+{{define "signin_content"}}
+<!-- Two panels — what aja is (left, ~55%) and the sign-in card
+     (right). On a phone the card comes first and a compact version of
+     the left panel sits below it. Colours only through existing tokens. -->
+<div class="auth-cols">
+  <section class="auth-side" aria-label="What aja is">
+    <span class="wordmark auth-wordmark"><span class="wordmark-name">aja</span><span class="wordmark-tag">agent just-in-time access</span></span>
+    <h1 class="auth-headline">Access for AI agents, approved by people.</h1>
+    <p class="auth-copy">Agents ask for exactly the access they need. A person checks the request and approves it with a passkey. The access is created for that one job and ends on its own. Every step is written to the audit log.</p>
+    <ul class="auth-points">
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm.5-13.5h-2v6l5.25 3.15 1-1.65L12.5 12V6.5z"/></svg>
+        <span>Nothing standing: access ends by itself</span>
+      </li>
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3v6c0 4.6-3 8.9-7 10.9C8 19.9 5 15.6 5 11V5l7-3zm-1.2 13.6l5.4-5.4-1.4-1.4-4 4-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>
+        <span>Every approval signed with a passkey</span>
+      </li>
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6V2zm7 1.5V7h3.5L13 3.5zM8 11h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+        <span>A full record of who allowed what</span>
+      </li>
+    </ul>
+  </section>
+  <div class="auth-main">
+    <div class="card auth-card">
+      <h2>Sign in</h2>
+      <div class="btnrow">
+        {{if .OIDCLabel}}<!-- The SSO sign-in button, before the passkey
+             button (the main action is the last of the row). It carries the page the sign-in returns to (URL-escaped by
+             the template). The block is shown only when the "oidc" config block
+             is present: without it the page is exactly as it was, byte for
+             byte (the condition carries no whitespace of its own). -->
+        <a class="btn" id="oidc-signin" href="/signin/oidc?next={{escquery .Next}}">{{.OIDCLabel}}</a>
+        {{end}}
+        <button class="primary" id="signin-btn">Sign in with a passkey</button>
+      </div>
+      <p class="muted small">Your passkey is on your phone, laptop or security key. There is no password to steal.</p>
+      <hr class="auth-sep">
+      <p class="muted small">Lost your passkey or new here? Ask an admin to send you an invite link.</p>
+      <p><a class="auth-docs" href="/docs">How aja works</a></p>
+      <p class="result" id="result" hidden></p>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "notsetup_content"}}
+<!-- same two-panel treatment as the sign-in page; the card keeps
+     the original text, and the left panel explains what aja is. -->
+<div class="auth-cols">
+  <section class="auth-side" aria-label="What aja is">
+    <span class="wordmark auth-wordmark"><span class="wordmark-name">aja</span><span class="wordmark-tag">agent just-in-time access</span></span>
+    <h1 class="auth-headline">Access for AI agents, approved by people.</h1>
+    <p class="auth-copy">Agents ask for exactly the access they need. A person checks the request and approves it with a passkey. The access is created for that one job and ends on its own. Every step is written to the audit log.</p>
+    <ul class="auth-points">
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm.5-13.5h-2v6l5.25 3.15 1-1.65L12.5 12V6.5z"/></svg>
+        <span>Nothing standing: access ends by itself</span>
+      </li>
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3v6c0 4.6-3 8.9-7 10.9C8 19.9 5 15.6 5 11V5l7-3zm-1.2 13.6l5.4-5.4-1.4-1.4-4 4-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>
+        <span>Every approval signed with a passkey</span>
+      </li>
+      <li>
+        <svg class="auth-point-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6V2zm7 1.5V7h3.5L13 3.5zM8 11h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+        <span>A full record of who allowed what</span>
+      </li>
+    </ul>
+  </section>
+  <div class="auth-main">
+    <div class="card auth-card">
+      <h2>Not set up yet</h2>
+      <p class="muted">This aja server isn't set up yet. Open the setup link printed by the installer to create the first passkey.</p>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "setup_content"}}
+{{if .NoForm}}
+<div class="card">
+  <h1 class="setup-wordmark">aja<span class="wordmark-tag">agent just-in-time access</span></h1>
+  <p class="muted">{{.Notice}}</p>
+  {{if eq .Page "setup"}}<p><a href="/signin">Go to sign in</a></p>{{end}}
+</div>
+{{else}}
+<div class="card">
+  <h1 class="setup-wordmark">aja<span class="wordmark-tag">agent just-in-time access</span></h1>
+  <p class="muted">{{if eq .Page "invite"}}You were invited as {{.InvitePerson}}. Create a passkey on this device to sign in as {{.InvitePerson}}.{{else}}Set up your first passkey for this device.{{end}}</p>
+  <label class="muted small" for="name">Name for this device</label>
+  <input type="text" id="name" maxlength="64" placeholder="e.g. Work laptop" autocomplete="off">
+  <div class="btnrow">
+    <button class="primary" id="setup-btn">Create passkey</button>
+  </div>
+  <p class="muted small" id="result" hidden></p>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,12 @@
+# The image is built from cmd/, internal/, vendor/ and deploy/aws/ (embedded docs) only.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!vendor/
+!deploy/aws/
+!scripts/build-clients.sh
+deploy/aws/**/.terraform
+deploy/aws/**/*.tfstate*
+deploy/aws/**/*.tfvars

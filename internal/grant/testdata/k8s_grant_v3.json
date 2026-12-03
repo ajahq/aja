@@ -1,0 +1,5 @@
+{
+  "recipient_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "bytes": "{\"version\":\"aja/k8s-grant/3\",\"id\":\"req_2A3B4C5D6E7F8G9H\",\"agent\":\"assistant\",\"cluster\":\"prod\",\"api_server\":\"https://api.example.com:6443\",\"namespace\":\"aja-lab\",\"service_account\":\"aja-identities/aja-2A3B4C5D6E7F8G9H\",\"rbac_rules\":[{\"api_group\":\"\",\"names\":[\"web-7d9f\"],\"resource\":\"pods\",\"verbs\":[\"delete\",\"get\"]},{\"api_group\":\"apps\",\"names\":[],\"resource\":\"deployments\",\"verbs\":[\"get\",\"list\"]}],\"ttl_seconds\":1800,\"reason\":\"delete one pod and read deployments\",\"created_at\":1700000000,\"approval_expires_at\":1700000600,\"policy_version\":3,\"rules\":[\"lab-pods\",\"lab-read\"],\"decision\":\"approve\",\"recipient_key\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}",
+  "digest": "1b004d63120120dbb3e649aa2e2b87c5b8a6becd58758040effd52ff5fcddfc7"
+}

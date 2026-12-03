@@ -1,0 +1,1017 @@
+{
+  "description": "Worked example documents with their digests and signatures, using the policy vector bundle. Implementations must reproduce every digest and verify every signature. The genesis field of the requests is the digest of the test genesis bundle (TEST_BUNDLE). The SSH certificate is byte-exact: a fixed CA key and fixed inputs, signed with Ed25519 (no nonce), so it is deterministic.",
+  "ssh_request": {
+    "doc": {
+      "type": "aja.request.v1",
+      "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+      "key": "cred:assistant/vm",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "deploy",
+        "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBOqGzo1w7SQmqqBSWHukX2AW9Oc5EdtsOlYin1zaNs+ aja-req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "ttl_seconds": 1800
+      },
+      "reason": "Restart the nginx unit after the config change in PR 42",
+      "created_at": 1792000000,
+      "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+    },
+    "digest": "5092e56c4a3f1f78ac011106af496bf49405f215e625316d08eebed3cf9d4042",
+    "signature": "V0_ULNbA7FM3-djcVoNb2j6FpNlJlBF4JnUb_T70oZxjxsdzU70ialVKlOaZGiOkiXaCk0CbsHvQZ-ggF5IlAw",
+    "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg"
+  },
+  "ssh_grant": {
+    "doc": {
+      "type": "aja.grant.v1",
+      "request_digest": "5092e56c4a3f1f78ac011106af496bf49405f215e625316d08eebed3cf9d4042",
+      "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+      "issuer": "infra",
+      "requester": "assistant",
+      "requester_kind": "agent",
+      "owner": "alice",
+      "path": "ssh/hosts/web1/certificate",
+      "action": "ssh.certificate",
+      "params": {
+        "login": "deploy",
+        "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBOqGzo1w7SQmqqBSWHukX2AW9Oc5EdtsOlYin1zaNs+ aja-req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "ttl_seconds": 1800,
+        "permit_pty": false,
+        "permit_port_forwarding": false
+      },
+      "reason": "Restart the nginx unit after the config change in PR 42",
+      "preview": {
+        "host": "web1",
+        "address": "192.0.2.10:22",
+        "login": "deploy",
+        "principal": "deploy@web1",
+        "key_type": "ssh-ed25519",
+        "key_fingerprint": "SHA256:xUGKOJj6fh4MGnNh5MNmvTlS5SVW6RmxLuo9+mC+iHA",
+        "key_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "serial": 234752134921946,
+        "extensions": []
+      },
+      "ttl": 1800,
+      "decision": "approve",
+      "requirements": [
+        {
+          "policy": "agent-base",
+          "rule": 1,
+          "count": 1,
+          "groups": [
+            "admins"
+          ],
+          "allow_owner": true
+        }
+      ],
+      "prepared_at": 1792000001,
+      "expires_at": 1792000901,
+      "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+    },
+    "digest": "2f994ebbcc976e3720bfcac93ff399477e73d526d1d3128a93298b9e882680e4",
+    "issuer_signature": "5ouvBKGIDNJm9s5M8rJOStnGwwyfQ_QywI7N3ZzoLSF2XdcA-gmD5xHtWQKeJ_EZ4ECcqdFzC4wknKaaCY_cBA",
+    "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE",
+    "approvals": [
+      {
+        "target": "2f994ebbcc976e3720bfcac93ff399477e73d526d1d3128a93298b9e882680e4",
+        "credential_id": "YWxpY2UtcGhvbmUtY3JlZA",
+        "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiTDVsT3U4eVhiamNndjhySlBfT1pSMzV6MVNiUjB4S0treW1Mbm9nbWdPUSIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "signature": "MEUCIBCMBlCw51hIa0HIovDXIw8oE_4njTlQWTnKNgcxCtndAiEAmFKx4TfwUC1Cm-LKJjYFZwSPTh6439l0s5HH_Pxjrrk"
+      }
+    ]
+  },
+  "ssh_issuance": {
+    "doc": {
+      "type": "aja.issuance.v1",
+      "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+      "grant_digest": "2f994ebbcc976e3720bfcac93ff399477e73d526d1d3128a93298b9e882680e4",
+      "issuer": "infra",
+      "status": "succeeded",
+      "issued_at": 1792000120,
+      "not_after": 1792001920,
+      "public": {
+        "certificate": "ssh-ed25519-cert-v01@openssh.com AAAAGHNzaC1jZXJ0LXYwMUBvcGVuc3NoLmNvbQEAANWBfZy+2gAAAAtzc2gtZWQyNTUxOQAAACATqhs6NcO0kJqqgUlh7pF9gFvTnORHbbDpWIp9c2jbPgAAAAQAAAABAAAAC2RlcGxveUB3ZWIxAAAAAGrPwDwAAAAAas/HgAAAAAAAAAAAAAAAAAAAAAtzc2gtZWQyNTUxOQAAACBYeWla8M5/tM/mhfUGy96uXPxKY0HrHoluuWPvSSQeIQAAAEAdpjuKjdakbsI2lnh9w2rkoRuBQ2VCR1xFMl3a9K21qhJyFUm0oFONP/p0wnx4YlIOWzzIS12nTD9GQ5zL+q4K req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "principal": "deploy@web1",
+        "valid_before": 1792001920,
+        "known_hosts": [
+          "192.0.2.10 ssh-ed25519 AAAAexample-host-key"
+        ]
+      }
+    },
+    "digest": "1294ae1cbed74f5592e22525f08d07659ce61a56a17d6cdbadcf73be9a94c0b7",
+    "issuer_signature": "GdESmVOmrwLAxqwc24XZrvvzA-gxp3bwnWdKI-ZvBSpC7MEq-iFYh3oZTR2foN53EVRnZMdGLtEs1tLnNXrsAw",
+    "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE"
+  },
+  "aws_request": {
+    "doc": {
+      "type": "aja.request.v1",
+      "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ2",
+      "key": "cred:assistant/vm",
+      "path": "aws/accounts/prod/roles/deploy/assume",
+      "params": {
+        "actions": [
+          "s3:PutObject"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/releases/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "reason": "Upload release 1.2 artefacts",
+      "recipient": "x25519:WNOQavCeRhXM1p0C9KHODPTyD9a2v613SPnUKFhQMHI",
+      "created_at": 1792000200,
+      "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+    },
+    "digest": "655faa6481c359ca0f105e4f7281a248f831f1a363a89591f7002b7896ea95a2",
+    "signature": "if0iW1KAuWO6WooOlO-kAdUp6ZrgMtHKcAsFr7EbipyOgNl2nQ0bL_9lPIbsE_senspmfhZlQ3AXDF7sklHMDw",
+    "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg"
+  },
+  "aws_grant": {
+    "doc": {
+      "type": "aja.grant.v1",
+      "request_digest": "655faa6481c359ca0f105e4f7281a248f831f1a363a89591f7002b7896ea95a2",
+      "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ2",
+      "issuer": "infra",
+      "requester": "assistant",
+      "requester_kind": "agent",
+      "owner": "alice",
+      "path": "aws/accounts/prod/roles/deploy/assume",
+      "action": "aws.assume-role",
+      "params": {
+        "actions": [
+          "s3:PutObject"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/releases/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "reason": "Upload release 1.2 artefacts",
+      "recipient": "x25519:WNOQavCeRhXM1p0C9KHODPTyD9a2v613SPnUKFhQMHI",
+      "preview": {
+        "account": "prod",
+        "account_id": "123456789012",
+        "role": "deploy",
+        "role_arn": "arn:aws:iam::123456789012:role/aja-deploy",
+        "region": "eu-west-2",
+        "session_name": "req_01JABCDEFGHJKMNPQRSTVWXYZ2",
+        "source_identity": "assistant",
+        "session_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:PutObject\"],\"Resource\":[\"arn:aws:s3:::example-bucket/releases/*\"],\"Condition\":{\"IpAddress\":{\"aws:SourceIp\":[\"203.0.113.4/32\"]}}}]}",
+        "tags": [
+          {
+            "key": "aja-request-id",
+            "value": "req_01JABCDEFGHJKMNPQRSTVWXYZ2"
+          },
+          {
+            "key": "aja-requester",
+            "value": "assistant"
+          }
+        ]
+      },
+      "ttl": 900,
+      "decision": "approve",
+      "requirements": [
+        {
+          "policy": "agent-base",
+          "rule": 3,
+          "count": 1,
+          "groups": [
+            "admins"
+          ],
+          "allow_owner": true
+        },
+        {
+          "policy": "prod-review",
+          "rule": 0,
+          "count": 1,
+          "groups": [
+            "ops"
+          ],
+          "allow_owner": true
+        }
+      ],
+      "prepared_at": 1792000201,
+      "expires_at": 1792000801,
+      "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+    },
+    "digest": "80ab839d23d3004feeedfe49dc4707cccb90539d510ffee798a5e1fa62fa2365",
+    "issuer_signature": "XJDz3ScIMZUQK1pRzjZx2DBzGAn12MS96THCTvM2u_vOm6NrvbsAv44k2T_q8LpCpmdEoUG0rafuppAaRbhFBg",
+    "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE",
+    "approvals": [
+      {
+        "target": "80ab839d23d3004feeedfe49dc4707cccb90539d510ffee798a5e1fa62fa2365",
+        "credential_id": "YWxpY2UtcGhvbmUtY3JlZA",
+        "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZ0t1RG5TUFRBRV91N2Y1SjNFY0h6TXVRVTUxUkRfN25tS1hoLW1MNkkyVSIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "signature": "MEQCIAUwu_T73NGRnuOXkdWeaSagpvj4li6GTiojUblssLMMAiAZ3mKAHNiJ50OcO7ZeC2Dn8DmWhhK3LBitbJtwuNTQ3g"
+      },
+      {
+        "target": "80ab839d23d3004feeedfe49dc4707cccb90539d510ffee798a5e1fa62fa2365",
+        "credential_id": "Ym9iLWtleS1jcmVk",
+        "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZ0t1RG5TUFRBRV91N2Y1SjNFY0h6TXVRVTUxUkRfN25tS1hoLW1MNkkyVSIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "signature": "42npj9ATHLtw5Rn6FEnH_UXWW60tkE406S09VKFGvRonPHkWp9SpqO1ObRzqn5PbVkBT0m9qjZZozoYSP7zvAw"
+      }
+    ]
+  },
+  "aws_issuance": {
+    "doc": {
+      "type": "aja.issuance.v1",
+      "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ2",
+      "grant_digest": "80ab839d23d3004feeedfe49dc4707cccb90539d510ffee798a5e1fa62fa2365",
+      "issuer": "infra",
+      "status": "succeeded",
+      "issued_at": 1792000300,
+      "not_after": 1792001200,
+      "public": {
+        "access_key_id": "ASIAEXAMPLEEXAMPLE01",
+        "assumed_role_arn": "arn:aws:sts::123456789012:assumed-role/aja-deploy/req_01JABCDEFGHJKMNPQRSTVWXYZ2",
+        "expiration": "2026-10-14T18:06:40Z",
+        "region": "eu-west-2"
+      },
+      "sealed": {
+        "epk": "x25519:OTpVQ0NYxh6RDOD5x9lnDYf87UwzQ3WHmKWJNjR6FXY",
+        "ciphertext": "NeXsUEeU_ozoYdkRn8DfCt0NA2-RwArYea6JW5uPGwQGz9mnX5aO-hgyhmi11FE5Ab57I9sWKIVNZ6ggmLWD2w7tX1vVK7xNgayKRlZX1D71Bo-7c1hIWBzq3E0umw"
+      }
+    },
+    "digest": "a75629b36aed4315a15d95d8eb44f5faae38f2801cf4f3f888d1ffecee33cc91",
+    "issuer_signature": "w9Sinq1TqAvrQxlWM8gk2q22r177qYc-vQa5HqsZKDhUjn1w6ve6yq5-mlfj_Pqgm8rAgPG2BiduLO_XRvkdCg",
+    "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE",
+    "recipient_private_hex": "56e463c5967560b46b32bc883983fd1b3df46699a8fcb8157925d5dc7ffe523f",
+    "secret_plaintext": "{\"secret_access_key\":\"example-secret\",\"session_token\":\"example-session-token\"}"
+  },
+  "new_bundle": {
+    "doc": {
+      "type": "aja.bundle.v1",
+      "version": 2,
+      "settings": {
+        "passkey": {
+          "rp_id": "aja.example.com",
+          "approval_origins": [
+            "https://approve.aja.example.com"
+          ],
+          "allow_backup_eligible": false
+        },
+        "bundle_approval": {
+          "count": 2,
+          "groups": [
+            "admins"
+          ]
+        },
+        "bundle_max_age": 2592000
+      },
+      "issuers": [
+        {
+          "name": "infra",
+          "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE"
+        }
+      ],
+      "auth_mounts": [
+        {
+          "name": "agents",
+          "type": "agentkey"
+        },
+        {
+          "name": "passkeys",
+          "type": "passkey"
+        },
+        {
+          "name": "sso",
+          "type": "oidc"
+        }
+      ],
+      "target_mounts": [
+        {
+          "name": "aws",
+          "type": "aws",
+          "issuer": "infra"
+        },
+        {
+          "name": "ssh",
+          "type": "ssh",
+          "issuer": "infra"
+        }
+      ],
+      "entities": [
+        {
+          "name": "alice",
+          "kind": "human",
+          "groups": [
+            "admins"
+          ],
+          "credentials": [
+            {
+              "name": "phone",
+              "type": "passkey",
+              "alg": "ES256",
+              "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+              "webauthn_id": "YWxpY2UtcGhvbmUtY3JlZA"
+            }
+          ],
+          "aliases": [
+            {
+              "mount": "sso",
+              "subject": "alice-sub"
+            }
+          ]
+        },
+        {
+          "name": "assistant",
+          "kind": "agent",
+          "owner": "alice",
+          "groups": [
+            "agents"
+          ],
+          "credentials": [
+            {
+              "name": "vm",
+              "type": "ed25519",
+              "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg"
+            }
+          ],
+          "aliases": []
+        },
+        {
+          "name": "bob",
+          "kind": "human",
+          "groups": [
+            "admins",
+            "ops"
+          ],
+          "credentials": [
+            {
+              "name": "key",
+              "type": "passkey",
+              "alg": "EdDSA",
+              "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+              "webauthn_id": "Ym9iLWtleS1jcmVk"
+            }
+          ],
+          "aliases": [
+            {
+              "mount": "sso",
+              "subject": "bob-sub"
+            }
+          ]
+        },
+        {
+          "name": "carol",
+          "kind": "human",
+          "groups": [
+            "ops"
+          ],
+          "credentials": [],
+          "aliases": []
+        },
+        {
+          "name": "ci",
+          "kind": "agent",
+          "owner": "bob",
+          "groups": [
+            "ci"
+          ],
+          "credentials": [
+            {
+              "name": "runner",
+              "type": "ed25519",
+              "public_key": "ed25519:AbK444Z1mgy_ycVQUZzTGtQcBXaprkytI9zZ5HQpnHE"
+            }
+          ],
+          "aliases": []
+        }
+      ],
+      "groups": [
+        {
+          "name": "admins",
+          "policies": []
+        },
+        {
+          "name": "agents",
+          "policies": [
+            "agent-base",
+            "guard",
+            "prod-review"
+          ]
+        },
+        {
+          "name": "ci",
+          "policies": [
+            "ci"
+          ]
+        },
+        {
+          "name": "ops",
+          "policies": []
+        }
+      ],
+      "policies": [
+        {
+          "name": "agent-base",
+          "rules": [
+            {
+              "path": "ssh/hosts/+/certificate",
+              "decision": "allow",
+              "params": [
+                {
+                  "name": "login",
+                  "equals": "readonly"
+                },
+                {
+                  "name": "permit_port_forwarding",
+                  "equals": false
+                },
+                {
+                  "name": "ttl_seconds",
+                  "max": 1800
+                }
+              ]
+            },
+            {
+              "path": "ssh/hosts/+/certificate",
+              "decision": "approve",
+              "params": [
+                {
+                  "name": "ttl_seconds",
+                  "max": 14400
+                }
+              ],
+              "approval": {
+                "count": 1,
+                "groups": [
+                  "admins"
+                ],
+                "allow_owner": true,
+                "window": 900
+              }
+            },
+            {
+              "path": "aws/accounts/+/roles/readonly/assume",
+              "decision": "allow",
+              "params": [
+                {
+                  "name": "actions",
+                  "each_glob": [
+                    "s3:Get*",
+                    "s3:List*"
+                  ]
+                },
+                {
+                  "name": "ttl_seconds",
+                  "max": 900
+                }
+              ]
+            },
+            {
+              "path": "aws/accounts/+/roles/+/assume",
+              "decision": "approve",
+              "params": [],
+              "approval": {
+                "count": 1,
+                "groups": [
+                  "admins"
+                ],
+                "allow_owner": true,
+                "window": 600
+              }
+            }
+          ]
+        },
+        {
+          "name": "ci",
+          "rules": [
+            {
+              "path": "aws/accounts/dev/roles/deploy/assume",
+              "decision": "approve",
+              "params": [],
+              "approval": {
+                "count": 1,
+                "groups": [
+                  "ops"
+                ],
+                "allow_owner": false,
+                "window": 900
+              }
+            },
+            {
+              "path": "aws/accounts/dev/roles/readonly/assume",
+              "decision": "allow",
+              "params": []
+            }
+          ]
+        },
+        {
+          "name": "guard",
+          "rules": [
+            {
+              "path": "ssh/hosts/bastion/*",
+              "decision": "deny",
+              "params": []
+            },
+            {
+              "path": "aws/accounts/+/roles/admin/*",
+              "decision": "deny",
+              "params": []
+            }
+          ]
+        },
+        {
+          "name": "prod-review",
+          "rules": [
+            {
+              "path": "aws/accounts/prod/*",
+              "decision": "approve",
+              "params": [],
+              "approval": {
+                "count": 1,
+                "groups": [
+                  "ops"
+                ],
+                "allow_owner": true,
+                "window": 900
+              }
+            }
+          ]
+        }
+      ],
+      "parent": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+    },
+    "digest": "eb036ff8440acd0b969f707cc49e40ee383f8f02922a99b915bab48acfdd2b9d"
+  },
+  "activation": {
+    "doc": {
+      "type": "aja.activation.v1",
+      "bundle": "eb036ff8440acd0b969f707cc49e40ee383f8f02922a99b915bab48acfdd2b9d",
+      "version": 2,
+      "parent": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7",
+      "changes": {
+        "added": [],
+        "removed": [],
+        "changed": [
+          "policy:ci"
+        ]
+      }
+    },
+    "digest": "0c549a163d87ac7e8e11871235b92195446cf4215f9f76813708c5adcda3015f",
+    "approvals": [
+      {
+        "target": "0c549a163d87ac7e8e11871235b92195446cf4215f9f76813708c5adcda3015f",
+        "credential_id": "YWxpY2UtcGhvbmUtY3JlZA",
+        "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiREZTYUZqMkhySDZPRVljU05ia2hsVVJzOUNGZm4zYUJOd2pGcmMyakFWOCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "signature": "MEUCIFocJmtnNx_DFs_hhUij6WtyslppL9EdzjAPamNHOfZ3AiEA_QeY1T2tUE6VEdrZNCiEpDGDMnUapPHsHRftOCwEGdE"
+      },
+      {
+        "target": "0c549a163d87ac7e8e11871235b92195446cf4215f9f76813708c5adcda3015f",
+        "credential_id": "Ym9iLWtleS1jcmVk",
+        "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiREZTYUZqMkhySDZPRVljU05ia2hsVVJzOUNGZm4zYUJOd2pGcmMyakFWOCIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "signature": "9n1r6drBioA5e9zYYE4UYUe6F6MYGAFO-zdAM4IVkQouQc6m8rA4aTkw4gTRDjTzVAoUCCFXoS3KHhedfNvBCQ"
+      }
+    ]
+  },
+  "parse_failures": [
+    {
+      "name": "request not an object",
+      "doc": "not-an-object",
+      "error": "doc_not_object"
+    },
+    {
+      "name": "grant not an object (array)",
+      "doc": [],
+      "error": "doc_not_object"
+    },
+    {
+      "name": "request wrong type",
+      "doc": {
+        "type": "aja.grant.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_wrong_type"
+    },
+    {
+      "name": "issuance missing type",
+      "doc": {
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "succeeded",
+        "issued_at": 1792000000,
+        "not_after": 1792000900,
+        "public": {}
+      },
+      "error": "doc_wrong_type"
+    },
+    {
+      "name": "request unknown field zeta",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7",
+        "zeta": 1
+      },
+      "error": "doc_unknown_field"
+    },
+    {
+      "name": "grant unknown fields (beta < zeta)",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7",
+        "beta": 1,
+        "zeta": 2
+      },
+      "error": "doc_unknown_field"
+    },
+    {
+      "name": "request missing id",
+      "doc": {
+        "type": "aja.request.v1",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_missing_field"
+    },
+    {
+      "name": "request missing genesis (last field)",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000
+      },
+      "error": "doc_missing_field"
+    },
+    {
+      "name": "grant missing bundle (last field)",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060
+      },
+      "error": "doc_missing_field"
+    },
+    {
+      "name": "issuance missing request_id",
+      "doc": {
+        "type": "aja.issuance.v1",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "succeeded",
+        "issued_at": 1792000000,
+        "not_after": 1792000900,
+        "public": {}
+      },
+      "error": "doc_missing_field"
+    },
+    {
+      "name": "request id is an int",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": 42,
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_type"
+    },
+    {
+      "name": "request params is an array",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": [
+          1,
+          2
+        ],
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_type"
+    },
+    {
+      "name": "grant ttl is a string",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": "900",
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_type"
+    },
+    {
+      "name": "issuance issued_at is a string",
+      "doc": {
+        "type": "aja.issuance.v1",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "succeeded",
+        "issued_at": "now",
+        "not_after": 1792000900,
+        "public": {}
+      },
+      "error": "doc_field_type"
+    },
+    {
+      "name": "request bad reqid",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "bad-id",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "request bad path (1 segment)",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "request bad genesis (uppercase)",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2C22CEB69256D65E0DE74E202D619DD64621DC10CAD424EB591A867E47421AF7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "request key with wrong prefix",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "passkey:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "test",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "request reason with newline",
+      "doc": {
+        "type": "aja.request.v1",
+        "id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "key": "cred:assistant/vm",
+        "path": "ssh/hosts/web1/certificate",
+        "params": {},
+        "reason": "line1\nline2",
+        "created_at": 1792000000,
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "grant bad requester_kind",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "human",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "grant ttl below 60",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 30,
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "grant expires_at more than 3600 after prepared_at",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "allow",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792007200,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "grant decision allow with non-empty requirements",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "allow",
+        "requirements": [
+          {
+            "policy": "p",
+            "rule": 0,
+            "count": 1,
+            "groups": [
+              "g"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "grant decision approve with empty requirements",
+      "doc": {
+        "type": "aja.grant.v1",
+        "request_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "issuer": "infra",
+        "requester": "assistant",
+        "requester_kind": "agent",
+        "path": "ssh/hosts/web1/certificate",
+        "action": "ssh.certificate",
+        "params": {},
+        "reason": "test",
+        "preview": {},
+        "ttl": 900,
+        "decision": "approve",
+        "requirements": [],
+        "prepared_at": 1792000000,
+        "expires_at": 1792000060,
+        "bundle": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "issuance status failed with public field",
+      "doc": {
+        "type": "aja.issuance.v1",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "failed",
+        "issued_at": 1792000000,
+        "not_after": 1792000900,
+        "public": {
+          "a": 1
+        }
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "issuance status succeeded without not_after",
+      "doc": {
+        "type": "aja.issuance.v1",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "succeeded",
+        "issued_at": 1792000000,
+        "public": {}
+      },
+      "error": "doc_field_invalid"
+    },
+    {
+      "name": "issuance status failed without error_code",
+      "doc": {
+        "type": "aja.issuance.v1",
+        "request_id": "req_01JABCDEFGHJKMNPQRSTVWXYZ0",
+        "grant_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+        "issuer": "infra",
+        "status": "failed",
+        "issued_at": 1792000000,
+        "not_after": 1792000900,
+        "public": {}
+      },
+      "error": "doc_field_invalid"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+aja-server {{ .Chart.AppVersion }} is installed as {{ include "aja-server.fullname" . }}.
+
+{{- if .Values.ingress.enabled }}
+
+URL: http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}
+{{- else if .Values.gateway.enabled }}
+
+URL: https://{{ if .Values.gateway.hostnames }}{{ first .Values.gateway.hostnames }}{{ else }}{{ .Values.ingress.host | default "<your hostname>" }}{{ end }}
+{{- else }}
+
+No Ingress or Gateway route is enabled. To reach the server from your machine, run:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "aja-server.fullname" . }} 8740:{{ .Values.service.port }}
+{{- end }}
+{{- if or .Values.ingress.enabled .Values.gateway.enabled }}
+
+DNS is outside the chart. The host name must resolve to your Ingress controller or
+Gateway. external-dns reads the Ingress host and makes the record. Otherwise, make the record yourself.
+{{- end }}
+{{- if and .Values.secrets.existingSecret (not .Values.secrets.externalSecret.enabled) (not .Values.secrets.create.enabled) }}
+
+The server reads its secrets from the Secret "{{ .Values.secrets.existingSecret }}".
+Make this Secret yourself before the pod starts:
+  kubectl --namespace {{ .Release.Namespace }} create secret generic {{ .Values.secrets.existingSecret }} \
+    --from-file=ca_key=/path/to/ca_key \
+    [--from-file=slack_url=/path/to/slack_url] \
+    [--from-file=slack_bot_token=/path/to/slack_bot_token] \
+    [--from-file=oidc_secret=/path/to/oidc_secret]
+All keys are optional. To use ca_key (the SSH CA private key), list it in secrets.keys. To rotate it, add ca_key_next to the Secret and list it too.
+{{- if has "ca_key" .Values.secrets.keys }}
+secrets.keys lists ca_key: aja does not start if the Secret has no ca_key.
+{{- else }}
+secrets.keys does not list ca_key: aja makes its own SSH CA key on the state volume.
+{{- end }}
+{{- end }}
+{{- if not .Values.persistence.enabled }}
+
+WARNING: persistence.enabled is false. The state (passkeys, audit log, requests,
+policy) is in an emptyDir. The state is lost when the pod moves or restarts. The chart renders no backup.
+{{- else if .Values.backup.enabled }}
+{{- if not .Values.backup.persistence.enabled }}
+
+WARNING: backup.persistence.enabled is false. The backup archives are in an emptyDir.
+The archives are lost when the backup pod ends, so the backup keeps nothing.
+{{- else }}
+
+NOTE: a backup volume on node-local storage is lost with its node. Set backup.persistence
+to storage that outlives the node.
+{{- end }}
+{{- end }}
+
+{{- if or .Values.aws.accounts .Values.config.hosts .Values.config.clusters .Values.config.agents (and .Values.config.oidc .Values.config.oidc.subjects) (and .Values.config.policy (or .Values.config.policy.max_ttl_seconds .Values.config.policy.k8s_max_ttl_seconds)) }}
+
+Your values still hold keys that moved to the model in 0.4 (aws.accounts, config.hosts,
+config.clusters, config.agents, config.oidc.subjects, config.policy.max_ttl_seconds,
+config.policy.k8s_max_ttl_seconds). The first start of 0.4 migrates them. After that aja ignores
+them and logs a warning for each. Remove them from your values when you can. If you change one
+of them after the migration, aja refuses to start: make the change in the Targets, People or
+Rules text, or on the Agents page.
+{{- end }}
+
+{{- if and .Values.rbac.k8sConnector.enabled .Values.rbac.k8sConnector.createClusterRole (not .Values.rbac.k8sConnector.grantableRules) }}
+
+NOTE: the issuer ClusterRole {{ include "aja-server.fullname" . }}-issuer has no grantable rules, so aja can grant nothing on this cluster until you add rules to rbac.k8sConnector.grantableRules.
+{{- end }}

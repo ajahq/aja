@@ -1,0 +1,14 @@
+/aja
+/dist/
+__pycache__/
+
+/e2e/.run/
+/e2e/.auth/
+/e2e/bin/
+/e2e/test-results/
+/e2e/visual/out/
+
+# chart install test (scripts/chart-install-test.sh)
+/.ci-bin/
+/.ci-chart.*/
+/.ci-compat/

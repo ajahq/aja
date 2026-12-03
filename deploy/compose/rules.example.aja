@@ -1,0 +1,21 @@
+# Rules for the compose option. An agent joins with `aja join`, and an owner
+# approves it. This starter rule covers every agent that has the label "demo".
+
+rule "example-status" {
+  description = "Read the status of services on the example host"
+  agents      = ["label:demo"]
+  ssh {
+    hosts    = ["example"]
+    logins   = ["deploy"]
+    commands = ["sudo systemctl status *"]
+  }
+  max_ttl   = "15m"
+  approvers = ["ops"]
+}
+
+rule "never-root" {
+  decision = "deny"
+  ssh {
+    logins = ["root"]
+  }
+}

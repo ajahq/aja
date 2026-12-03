@@ -1,0 +1,1004 @@
+{
+  "description": "Policy evaluation against the compiled bundle below. expect is the exact evaluation object; error is present only for deny.",
+  "bundle": {
+    "type": "aja.bundle.v1",
+    "version": 1,
+    "settings": {
+      "passkey": {
+        "rp_id": "aja.example.com",
+        "approval_origins": [
+          "https://approve.aja.example.com"
+        ],
+        "allow_backup_eligible": false
+      },
+      "bundle_approval": {
+        "count": 2,
+        "groups": [
+          "admins"
+        ]
+      },
+      "bundle_max_age": 2592000
+    },
+    "issuers": [
+      {
+        "name": "infra",
+        "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE"
+      }
+    ],
+    "auth_mounts": [
+      {
+        "name": "agents",
+        "type": "agentkey"
+      },
+      {
+        "name": "passkeys",
+        "type": "passkey"
+      },
+      {
+        "name": "sso",
+        "type": "oidc"
+      }
+    ],
+    "target_mounts": [
+      {
+        "name": "aws",
+        "type": "aws",
+        "issuer": "infra"
+      },
+      {
+        "name": "ssh",
+        "type": "ssh",
+        "issuer": "infra"
+      }
+    ],
+    "entities": [
+      {
+        "name": "alice",
+        "kind": "human",
+        "groups": [
+          "admins"
+        ],
+        "credentials": [
+          {
+            "name": "phone",
+            "type": "passkey",
+            "alg": "ES256",
+            "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+            "webauthn_id": "YWxpY2UtcGhvbmUtY3JlZA"
+          }
+        ],
+        "aliases": [
+          {
+            "mount": "sso",
+            "subject": "alice-sub"
+          }
+        ]
+      },
+      {
+        "name": "assistant",
+        "kind": "agent",
+        "owner": "alice",
+        "groups": [
+          "agents"
+        ],
+        "credentials": [
+          {
+            "name": "vm",
+            "type": "ed25519",
+            "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg"
+          }
+        ],
+        "aliases": []
+      },
+      {
+        "name": "bob",
+        "kind": "human",
+        "groups": [
+          "admins",
+          "ops"
+        ],
+        "credentials": [
+          {
+            "name": "key",
+            "type": "passkey",
+            "alg": "EdDSA",
+            "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+            "webauthn_id": "Ym9iLWtleS1jcmVk"
+          }
+        ],
+        "aliases": [
+          {
+            "mount": "sso",
+            "subject": "bob-sub"
+          }
+        ]
+      },
+      {
+        "name": "carol",
+        "kind": "human",
+        "groups": [
+          "ops"
+        ],
+        "credentials": [],
+        "aliases": []
+      },
+      {
+        "name": "ci",
+        "kind": "agent",
+        "owner": "bob",
+        "groups": [
+          "ci"
+        ],
+        "credentials": [
+          {
+            "name": "runner",
+            "type": "ed25519",
+            "public_key": "ed25519:AbK444Z1mgy_ycVQUZzTGtQcBXaprkytI9zZ5HQpnHE"
+          }
+        ],
+        "aliases": []
+      }
+    ],
+    "groups": [
+      {
+        "name": "admins",
+        "policies": []
+      },
+      {
+        "name": "agents",
+        "policies": [
+          "agent-base",
+          "guard",
+          "prod-review"
+        ]
+      },
+      {
+        "name": "ci",
+        "policies": [
+          "ci"
+        ]
+      },
+      {
+        "name": "ops",
+        "policies": []
+      }
+    ],
+    "policies": [
+      {
+        "name": "agent-base",
+        "rules": [
+          {
+            "path": "ssh/hosts/+/certificate",
+            "decision": "allow",
+            "params": [
+              {
+                "name": "login",
+                "equals": "readonly"
+              },
+              {
+                "name": "permit_port_forwarding",
+                "equals": false
+              },
+              {
+                "name": "ttl_seconds",
+                "max": 1800
+              }
+            ]
+          },
+          {
+            "path": "ssh/hosts/+/certificate",
+            "decision": "approve",
+            "params": [
+              {
+                "name": "ttl_seconds",
+                "max": 14400
+              }
+            ],
+            "approval": {
+              "count": 1,
+              "groups": [
+                "admins"
+              ],
+              "allow_owner": true,
+              "window": 900
+            }
+          },
+          {
+            "path": "aws/accounts/+/roles/readonly/assume",
+            "decision": "allow",
+            "params": [
+              {
+                "name": "actions",
+                "each_glob": [
+                  "s3:Get*",
+                  "s3:List*"
+                ]
+              },
+              {
+                "name": "ttl_seconds",
+                "max": 900
+              }
+            ]
+          },
+          {
+            "path": "aws/accounts/+/roles/+/assume",
+            "decision": "approve",
+            "params": [],
+            "approval": {
+              "count": 1,
+              "groups": [
+                "admins"
+              ],
+              "allow_owner": true,
+              "window": 600
+            }
+          }
+        ]
+      },
+      {
+        "name": "ci",
+        "rules": [
+          {
+            "path": "aws/accounts/dev/roles/deploy/assume",
+            "decision": "approve",
+            "params": [],
+            "approval": {
+              "count": 1,
+              "groups": [
+                "ops"
+              ],
+              "allow_owner": false,
+              "window": 900
+            }
+          }
+        ]
+      },
+      {
+        "name": "guard",
+        "rules": [
+          {
+            "path": "ssh/hosts/bastion/*",
+            "decision": "deny",
+            "params": []
+          },
+          {
+            "path": "aws/accounts/+/roles/admin/*",
+            "decision": "deny",
+            "params": []
+          }
+        ]
+      },
+      {
+        "name": "prod-review",
+        "rules": [
+          {
+            "path": "aws/accounts/prod/*",
+            "decision": "approve",
+            "params": [],
+            "approval": {
+              "count": 1,
+              "groups": [
+                "ops"
+              ],
+              "allow_owner": true,
+              "window": 900
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "bundle_digest": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7",
+  "cases": [
+    {
+      "name": "ssh readonly, short, no forwarding -> allow",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 900,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "allow",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 0,
+            "decision": "allow"
+          }
+        ],
+        "requirements": []
+      }
+    },
+    {
+      "name": "ssh readonly, 1h -> first rule fails max, approve",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 3600,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 900
+      }
+    },
+    {
+      "name": "ssh deploy -> approve",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "deploy",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 900,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 900
+      }
+    },
+    {
+      "name": "ssh readonly with port forwarding -> approve",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 900,
+        "permit_pty": false,
+        "permit_port_forwarding": true,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 1,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 900
+      }
+    },
+    {
+      "name": "ssh to bastion -> guard (via group agents) denies",
+      "requester": "assistant",
+      "path": "ssh/hosts/bastion/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 900,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "deny",
+        "error": "policy_denied",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 0,
+            "decision": "allow"
+          },
+          {
+            "policy": "guard",
+            "rule": 0,
+            "decision": "deny"
+          }
+        ],
+        "requirements": []
+      }
+    },
+    {
+      "name": "ssh ttl above every rule -> no matching rule",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 20000,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "deny",
+        "error": "no_matching_rule",
+        "matched": [],
+        "requirements": []
+      }
+    },
+    {
+      "name": "ssh ttl as a string -> constraints fail -> approve rule also fails -> deny",
+      "requester": "assistant",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": "900",
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "deny",
+        "error": "no_matching_rule",
+        "matched": [],
+        "requirements": []
+      },
+      "note": "robustness test: params that would not pass connector validation"
+    },
+    {
+      "name": "aws dev readonly, read actions, 15m -> allow",
+      "requester": "assistant",
+      "path": "aws/accounts/dev/roles/readonly/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "allow",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 2,
+            "decision": "allow"
+          }
+        ],
+        "requirements": []
+      }
+    },
+    {
+      "name": "aws dev readonly with a write action -> each_glob fails -> approve",
+      "requester": "assistant",
+      "path": "aws/accounts/dev/roles/readonly/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:PutObject"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 600
+      }
+    },
+    {
+      "name": "aws dev readonly, empty actions list -> each_glob holds vacuously -> allow",
+      "requester": "assistant",
+      "path": "aws/accounts/dev/roles/readonly/assume",
+      "params": {
+        "actions": [],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "allow",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 2,
+            "decision": "allow"
+          }
+        ],
+        "requirements": []
+      },
+      "note": "robustness test: params that would not pass connector validation"
+    },
+    {
+      "name": "aws dev readonly, 1h -> approve",
+      "requester": "assistant",
+      "path": "aws/accounts/dev/roles/readonly/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 3600
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 600
+      }
+    },
+    {
+      "name": "aws prod readonly -> allow in agent-base but prod-review approves; most restrictive wins",
+      "requester": "assistant",
+      "path": "aws/accounts/prod/roles/readonly/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 2,
+            "decision": "allow"
+          },
+          {
+            "policy": "prod-review",
+            "rule": 0,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "prod-review",
+            "rule": 0,
+            "count": 1,
+            "groups": [
+              "ops"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 900
+      }
+    },
+    {
+      "name": "aws prod deploy -> two approve policies, window is the minimum",
+      "requester": "assistant",
+      "path": "aws/accounts/prod/roles/deploy/assume",
+      "params": {
+        "actions": [
+          "s3:PutObject"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "decision": "approve"
+          },
+          {
+            "policy": "prod-review",
+            "rule": 0,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "count": 1,
+            "groups": [
+              "admins"
+            ],
+            "allow_owner": true
+          },
+          {
+            "policy": "prod-review",
+            "rule": 0,
+            "count": 1,
+            "groups": [
+              "ops"
+            ],
+            "allow_owner": true
+          }
+        ],
+        "window": 600
+      }
+    },
+    {
+      "name": "aws admin role -> guard denies",
+      "requester": "assistant",
+      "path": "aws/accounts/dev/roles/admin/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "deny",
+        "error": "policy_denied",
+        "matched": [
+          {
+            "policy": "agent-base",
+            "rule": 3,
+            "decision": "approve"
+          },
+          {
+            "policy": "guard",
+            "rule": 1,
+            "decision": "deny"
+          }
+        ],
+        "requirements": []
+      }
+    },
+    {
+      "name": "ci dev deploy -> approve by ops, owner excluded",
+      "requester": "ci",
+      "path": "aws/accounts/dev/roles/deploy/assume",
+      "params": {
+        "actions": [
+          "s3:GetObject",
+          "s3:ListBucket"
+        ],
+        "resources": [
+          "arn:aws:s3:::example-bucket/*"
+        ],
+        "ttl_seconds": 900
+      },
+      "expect": {
+        "decision": "approve",
+        "matched": [
+          {
+            "policy": "ci",
+            "rule": 0,
+            "decision": "approve"
+          }
+        ],
+        "requirements": [
+          {
+            "policy": "ci",
+            "rule": 0,
+            "count": 1,
+            "groups": [
+              "ops"
+            ],
+            "allow_owner": false
+          }
+        ],
+        "window": 900
+      }
+    },
+    {
+      "name": "ci ssh -> no matching rule",
+      "requester": "ci",
+      "path": "ssh/hosts/web1/certificate",
+      "params": {
+        "login": "readonly",
+        "public_key": "ssh-ed25519 AAAA",
+        "ttl_seconds": 900,
+        "permit_pty": false,
+        "permit_port_forwarding": false,
+        "permit_agent_forwarding": false
+      },
+      "expect": {
+        "decision": "deny",
+        "error": "no_matching_rule",
+        "matched": [],
+        "requirements": []
+      }
+    }
+  ],
+  "requirement_cases": [
+    {
+      "name": "owner approves agent request",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 1,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "alice"
+      ],
+      "satisfied": true
+    },
+    {
+      "name": "owner excluded",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 3,
+        "count": 1,
+        "groups": [
+          "ops"
+        ],
+        "allow_owner": false
+      },
+      "requester": "assistant",
+      "approvers": [
+        "alice"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "other admin when owner excluded",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 3,
+        "count": 1,
+        "groups": [
+          "ops"
+        ],
+        "allow_owner": false
+      },
+      "requester": "assistant",
+      "approvers": [
+        "bob"
+      ],
+      "satisfied": true
+    },
+    {
+      "name": "two admins needed, one given",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 2,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "bob"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "two admins given",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 2,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "alice",
+        "bob"
+      ],
+      "satisfied": true
+    },
+    {
+      "name": "duplicate approver counts once",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 2,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "alice",
+        "alice"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "ops member",
+      "requirement": {
+        "policy": "ci",
+        "rule": 0,
+        "count": 1,
+        "groups": [
+          "ops"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "bob"
+      ],
+      "satisfied": true
+    },
+    {
+      "name": "non-member",
+      "requirement": {
+        "policy": "ci",
+        "rule": 0,
+        "count": 1,
+        "groups": [
+          "ops"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "alice"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "agent cannot approve",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 1,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "ci",
+      "approvers": [
+        "assistant"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "unknown approver ignored",
+      "requirement": {
+        "policy": "agent-base",
+        "rule": 1,
+        "count": 1,
+        "groups": [
+          "admins"
+        ],
+        "allow_owner": true
+      },
+      "requester": "assistant",
+      "approvers": [
+        "mallory",
+        "bob"
+      ],
+      "satisfied": true
+    }
+  ],
+  "bundle_approval_cases": [
+    {
+      "name": "alice alone",
+      "approvers": [
+        "alice"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "alice and bob",
+      "approvers": [
+        "alice",
+        "bob"
+      ],
+      "satisfied": true
+    },
+    {
+      "name": "bob and carol",
+      "approvers": [
+        "bob",
+        "carol"
+      ],
+      "satisfied": false
+    },
+    {
+      "name": "duplicate alice",
+      "approvers": [
+        "alice",
+        "alice"
+      ],
+      "satisfied": false
+    }
+  ]
+}

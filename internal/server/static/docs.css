@@ -1,0 +1,301 @@
+/* The in-app documentation.
+   This file is loaded by the docs pages only, so nothing here can change
+   the other pages. Colours come from the same tokens as app.css, so the
+   docs read the same in the light and the dark theme. */
+
+/* The documentation's own components: they live in a layer of their own, so
+   they win over the plain elements of base.css whatever the specificity. */
+@layer components {
+  /* The docs pages use the whole width: the list of pages sits beside the
+     text on a wide screen. */
+  body:has(.docs-page) main {
+    max-width: 76rem;
+  }
+
+  body:has(.docs-page) .topbar {
+    max-width: 76rem;
+  }
+
+  .docs-page {
+    padding-bottom: 2rem;
+  }
+
+  .docs-grid {
+    display: grid;
+    gap: 20px 32px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a wide screen the list of pages is a column on the left; on a phone it
+     is a list at the top. */
+  @media (min-width: 900px) {
+    .docs-grid {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .docs-nav {
+      position: sticky;
+      top: 12px;
+      /* A short screen scrolls the list inside its own box. */
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+    }
+  }
+
+  .docs-nav {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .docs-nav-title {
+    margin: 0 0 8px;
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .docs-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .docs-nav li + li {
+    margin-top: 2px;
+  }
+
+  .docs-nav a {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .docs-nav a:hover {
+    background: var(--color-surface-raised);
+  }
+
+  .docs-nav a[aria-current="page"] {
+    background: var(--color-surface-raised);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .docs-body {
+    min-width: 0;
+  }
+
+  .docs-body h1 {
+    margin-top: 0;
+  }
+
+  .docs-body h2 {
+    margin-top: 1.8em;
+  }
+
+  .docs-body h3 {
+    margin-top: 1.4em;
+  }
+
+  .docs-body p,
+  .docs-body li {
+    max-width: 46rem;
+  }
+
+  .docs-body ol,
+  .docs-body ul {
+    padding-left: 1.4em;
+  }
+
+  .docs-body li {
+    margin-bottom: 0.35em;
+  }
+
+  .docs-body code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--color-surface-raised);
+    border-radius: 4px;
+    padding: 0.1em 0.3em;
+    overflow-wrap: anywhere;
+  }
+
+  /* A snippet scrolls inside its own box; the page itself never scrolls
+     sideways. */
+  .docs-body pre {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 12px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .docs-body pre code {
+    background: none;
+    border-radius: 0;
+    padding: 0;
+    font-size: 0.85rem;
+    white-space: pre;
+  }
+
+  .docs-note {
+    border-left: 3px solid var(--color-border);
+    padding-left: 12px;
+    color: var(--color-text-muted);
+  }
+
+  .docs-nav-cat {
+    margin: var(--space-3) 0 var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-faint);
+  }
+
+  .docs-nav a {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .docs-cats {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 640px) {
+    .docs-cats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .docs-cats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* The categories are plain columns of links under a rule, not a grid of
+     boxes. */
+  .docs-cat {
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-3) 0 0;
+    min-width: 0;
+  }
+
+  .docs-body .docs-cat h2 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-lg);
+  }
+
+  .docs-cat-blurb {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+  }
+
+  .docs-body .docs-cat ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .docs-body .docs-cat li + li {
+    margin-top: var(--space-3);
+  }
+
+  .docs-cat li a {
+    display: block;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .docs-cat li a:hover {
+    text-decoration: underline;
+  }
+
+  .docs-cat small {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  /* Reference tables (the tokens of the look page). */
+  .docs-body .docs-table-wrap {
+    overflow-x: auto;
+  }
+
+  .docs-body table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--text-md);
+  }
+
+  .docs-body th,
+  .docs-body td {
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* The title of the side list links to the index. */
+  .docs-nav .docs-nav-title a {
+    padding: 0;
+    color: inherit;
+  }
+
+  .docs-nav .docs-nav-title a:hover {
+    background: none;
+    color: var(--color-accent);
+  }
+
+  /* The categories of the side list open and close. The category of the page
+     being read is open. */
+  .docs-nav-group + .docs-nav-group {
+    margin-top: var(--space-1);
+  }
+
+  .docs-nav summary.docs-nav-cat {
+    cursor: pointer;
+  }
+
+  /* The opening paragraph of a page: who it is for and what it covers. */
+  .docs-body .docs-lead {
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+  }
+
+  /* The contents of a long page. */
+  .docs-toc {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-4);
+    margin: var(--space-4) 0;
+    max-width: 46rem;
+  }
+
+  .docs-body .docs-toc-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-faint);
+  }
+
+  .docs-body .docs-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 16rem;
+  }
+
+  .docs-body .docs-toc li {
+    margin: 0 0 var(--space-1);
+    break-inside: avoid;
+  }
+}

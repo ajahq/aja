@@ -1,0 +1,390 @@
+/* The design tokens. To change aja's palette or fonts, edit this file only.
+   Every token says what it is for, so a new look is this file alone: the
+   colours (--color-*), the type (--font-*, --text-*, --leading-*,
+   --weight-*), the space and the shape (--space-*, --radius-*,
+   --shadow-*) and the layout (--layout-*). The rules of base.css, app.css
+   and docs.css read the tokens; they never write a colour of their own. */
+
+/* The fonts, served by the server itself: the content security policy
+   allows no other host. They are swapped in when they arrive, so the page
+   is readable at once. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+/* The dark theme: the one a reader gets who has chosen nothing, whatever
+   their system asks for. */
+:root {
+  /* The colours. */
+  --color-bg: #0d1117;
+  --color-surface: #10151c;
+  --color-surface-raised: #161b22;
+  --color-border: #222a33;
+  /* The strong border: the hover of a button and the border of a control
+     that stands out. */
+  --color-border-strong: #3a4553;
+  --color-text: #e6edf3;
+  --color-text-muted: #9da7b3;
+  --color-text-faint: #7d8590;
+  --color-accent: #f2b84b;
+  --color-accent-hover: #ffd27a;
+  --color-on-accent: #0d1117;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  --color-danger: #f85149;
+  /* The faint tint of the danger colour: the hover of a destructive
+     button. */
+  --color-danger-tint: rgba(248, 81, 73, 0.14);
+  /* The label of a destructive button under the pointer: readable on
+     the tint. */
+  --color-danger-hover: #ff7b72;
+  --color-risk-low: #3fb950;
+  --color-risk-med: #d29922;
+  --color-risk-high: #f85149;
+  /* The translucent overlay on the primary (accent) button while it
+     unlocks: the progress fill on the approve button. */
+  --color-accent-overlay: rgb(255 255 255 / 0.25);
+  /* The dimmed backdrop behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  /* The tints behind an added and a removed line in the diff. */
+  --color-diff-add-bg: rgba(63, 185, 80, 0.15);
+  --color-diff-del-bg: rgba(248, 81, 73, 0.15);
+  /* The text of an added and a removed line: readable (4.5:1) on the tint above. */
+  --color-diff-add-text: #56d364;
+  --color-diff-del-text: #ffa198;
+  /* The ring around the element that has the focus. */
+  --color-focus: #f2b84b;
+  /* The shadow under a card: the dark theme has none. */
+  --shadow-card: none;
+  /* The height of every control: a button, a field, a select. */
+  --control-height: 32px;
+  /* The bottom tab bar's content height (icons 20 px + label line +
+     8 px padding top and bottom); the bar itself adds
+     env(safe-area-inset-bottom) below it. */
+  --layout-tabbar-height: 56px;
+  /* The page's maximum width. The top bar and the page content share it,
+     so a wide screen is used instead of a narrow centred column. */
+  --layout-page-max: 76rem;
+  /* The top bar's height (12 px padding + 44 px of content + a 1 px
+     border); the top bar sticks to the top of the window on a wide
+     screen, so a sticky column starts below it. */
+  --layout-topbar-height: 69px;
+  /* The width of a side column (the list of the pages of the docs). */
+  --layout-sidebar-width: 13rem;
+  /* The least width of the main button of a bar (Approve on a wide screen). */
+  --layout-action-min-width: 11rem;
+  color-scheme: dark;
+}
+
+/* The light theme: the one a reader chooses in Settings. */
+:root[data-theme="light"] {
+  /* The colours. */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f0f2f5;
+  --color-border: #d8dee4;
+  /* The strong border: the hover of a button and the border of a control
+     that stands out. */
+  --color-border-strong: #9aa7b4;
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-text-faint: #5c636c;
+  --color-accent: #7a5000;
+  --color-accent-hover: #6b4700;
+  --color-on-accent: #ffffff;
+  --color-success: #1a7f37;
+  --color-warning: #9a6700;
+  --color-danger: #cf222e;
+  /* The faint tint of the danger colour: the hover of a destructive
+     button. */
+  --color-danger-tint: rgba(207, 34, 46, 0.1);
+  /* The label of a destructive button under the pointer: readable on
+     the tint. */
+  --color-danger-hover: #a40e26;
+  --color-risk-low: #1a7f37;
+  --color-risk-med: #9a6700;
+  --color-risk-high: #cf222e;
+  /* The translucent overlay on the primary (accent) button while it
+     unlocks: the progress fill on the approve button. */
+  --color-accent-overlay: rgb(255 255 255 / 0.25);
+  /* The dimmed backdrop behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  /* The tints behind an added and a removed line in the diff. */
+  --color-diff-add-bg: rgba(26, 127, 55, 0.15);
+  --color-diff-del-bg: rgba(207, 34, 46, 0.15);
+  /* The text of an added and a removed line: readable (4.5:1) on the tint above. */
+  --color-diff-add-text: #116329;
+  --color-diff-del-text: #a40e26;
+  /* The ring around the element that has the focus. */
+  --color-focus: #7a5000;
+  /* The shadow under a card. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06);
+  /* The height of every control: a button, a field, a select. */
+  --control-height: 32px;
+  color-scheme: light;
+}
+
+/* The dark theme, chosen in Settings: the same colours as the default. */
+:root[data-theme="dark"] {
+  /* The colours. */
+  --color-bg: #0d1117;
+  --color-surface: #10151c;
+  --color-surface-raised: #161b22;
+  --color-border: #222a33;
+  /* The strong border: the hover of a button and the border of a control
+     that stands out. */
+  --color-border-strong: #3a4553;
+  --color-text: #e6edf3;
+  --color-text-muted: #9da7b3;
+  --color-text-faint: #7d8590;
+  --color-accent: #f2b84b;
+  --color-accent-hover: #ffd27a;
+  --color-on-accent: #0d1117;
+  --color-success: #3fb950;
+  --color-warning: #d29922;
+  --color-danger: #f85149;
+  /* The faint tint of the danger colour: the hover of a destructive
+     button. */
+  --color-danger-tint: rgba(248, 81, 73, 0.14);
+  /* The label of a destructive button under the pointer: readable on
+     the tint. */
+  --color-danger-hover: #ff7b72;
+  --color-risk-low: #3fb950;
+  --color-risk-med: #d29922;
+  --color-risk-high: #f85149;
+  /* The translucent overlay on the primary (accent) button while it
+     unlocks: the progress fill on the approve button. */
+  --color-accent-overlay: rgb(255 255 255 / 0.25);
+  /* The dimmed backdrop behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  /* The tints behind an added and a removed line in the diff. */
+  --color-diff-add-bg: rgba(63, 185, 80, 0.15);
+  --color-diff-del-bg: rgba(248, 81, 73, 0.15);
+  /* The text of an added and a removed line: readable (4.5:1) on the tint above. */
+  --color-diff-add-text: #56d364;
+  --color-diff-del-text: #ffa198;
+  /* The ring around the element that has the focus. */
+  --color-focus: #f2b84b;
+  /* The shadow under a card: the dark theme has none. */
+  --shadow-card: none;
+  /* The height of every control: a button, a field, a select. */
+  --control-height: 32px;
+  color-scheme: dark;
+}
+
+/* The system theme: the page follows the system, light or dark. */
+:root[data-theme="system"] {
+  /* The colours. */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f0f2f5;
+  --color-border: #d8dee4;
+  /* The strong border: the hover of a button and the border of a control
+     that stands out. */
+  --color-border-strong: #9aa7b4;
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-text-faint: #5c636c;
+  --color-accent: #7a5000;
+  --color-accent-hover: #6b4700;
+  --color-on-accent: #ffffff;
+  --color-success: #1a7f37;
+  --color-warning: #9a6700;
+  --color-danger: #cf222e;
+  /* The faint tint of the danger colour: the hover of a destructive
+     button. */
+  --color-danger-tint: rgba(207, 34, 46, 0.1);
+  /* The label of a destructive button under the pointer: readable on
+     the tint. */
+  --color-danger-hover: #a40e26;
+  --color-risk-low: #1a7f37;
+  --color-risk-med: #9a6700;
+  --color-risk-high: #cf222e;
+  /* The translucent overlay on the primary (accent) button while it
+     unlocks: the progress fill on the approve button. */
+  --color-accent-overlay: rgb(255 255 255 / 0.25);
+  /* The dimmed backdrop behind a dialog. */
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  /* The tints behind an added and a removed line in the diff. */
+  --color-diff-add-bg: rgba(26, 127, 55, 0.15);
+  --color-diff-del-bg: rgba(207, 34, 46, 0.15);
+  /* The text of an added and a removed line: readable (4.5:1) on the tint above. */
+  --color-diff-add-text: #116329;
+  --color-diff-del-text: #a40e26;
+  /* The ring around the element that has the focus. */
+  --color-focus: #7a5000;
+  /* The shadow under a card. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06);
+  /* The height of every control: a button, a field, a select. */
+  --control-height: 32px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    /* The colours. */
+    --color-bg: #0d1117;
+    --color-surface: #10151c;
+    --color-surface-raised: #161b22;
+    --color-border: #222a33;
+    /* The strong border: the hover of a button and the border of a
+       control that stands out. */
+    --color-border-strong: #3a4553;
+    --color-text: #e6edf3;
+    --color-text-muted: #9da7b3;
+    --color-text-faint: #7d8590;
+    --color-accent: #f2b84b;
+    --color-accent-hover: #ffd27a;
+    --color-on-accent: #0d1117;
+    --color-success: #3fb950;
+    --color-warning: #d29922;
+    --color-danger: #f85149;
+    /* The faint tint of the danger colour: the hover of a destructive
+       button. */
+    --color-danger-tint: rgba(248, 81, 73, 0.14);
+    /* The label of a destructive button under the pointer: readable on
+       the tint. */
+    --color-danger-hover: #ff7b72;
+    --color-risk-low: #3fb950;
+    --color-risk-med: #d29922;
+    --color-risk-high: #f85149;
+    /* The translucent overlay on the primary (accent) button while it
+       unlocks: the progress fill on the approve button. */
+    --color-accent-overlay: rgb(255 255 255 / 0.25);
+    /* The dimmed backdrop behind a dialog. */
+    --color-backdrop: rgb(0 0 0 / 0.5);
+    /* The tints behind an added and a removed line in the diff. */
+    --color-diff-add-bg: rgba(63, 185, 80, 0.15);
+    --color-diff-del-bg: rgba(248, 81, 73, 0.15);
+    /* The text of an added and a removed line: readable (4.5:1) on the tint above. */
+    --color-diff-add-text: #56d364;
+    --color-diff-del-text: #ffa198;
+    /* The ring around the element that has the focus. */
+    --color-focus: #f2b84b;
+    /* The shadow under a card: the dark theme has none. */
+    --shadow-card: none;
+    /* The height of every control: a button, a field, a select. */
+    --control-height: 32px;
+    color-scheme: dark;
+  }
+}
+
+/* The high contrast of Windows: the system palette takes the place of the
+   app's, so the strong border is the system button colour. The controls
+   keep the size they have in the theme; the touch screen below still
+   makes them 44 px. */
+@media (forced-colors: active) {
+  :root {
+    --control-height: 32px;
+    --color-border-strong: ButtonText;
+    --color-diff-add-text: CanvasText;
+    --color-diff-del-text: CanvasText;
+  }
+  /* The theme blocks above name the theme, and a rule that names the
+     theme is heavier than a plain :root: the strong border is written
+     for every theme here. */
+  :root[data-theme="light"] {
+    --color-border-strong: ButtonText;
+    --color-diff-add-text: CanvasText;
+    --color-diff-del-text: CanvasText;
+  }
+  :root[data-theme="dark"] {
+    --color-border-strong: ButtonText;
+    --color-diff-add-text: CanvasText;
+    --color-diff-del-text: CanvasText;
+  }
+  :root[data-theme="system"] {
+    --color-border-strong: ButtonText;
+    --color-diff-add-text: CanvasText;
+    --color-diff-del-text: CanvasText;
+  }
+}
+
+/* A touch screen: every control is at least 44 px tall, so a thumb can
+   hit it. The theme blocks above name the theme and are heavier than a
+   plain :root, so the height is written for every theme here. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 44px;
+  }
+  :root[data-theme="light"] {
+    --control-height: 44px;
+  }
+  :root[data-theme="dark"] {
+    --control-height: 44px;
+  }
+  :root[data-theme="system"] {
+    --control-height: 44px;
+  }
+}
+
+/* The scale: the fonts, the spacing, the type sizes, the radii, the line
+   heights and the weights. The rules take their type sizes, their spacing
+   and their radii from them, so a new look changes the density and the type
+   by editing this file alone. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  /* The control: the one size and shape of every button, text field, date
+     field, select and segmented control. The height is --control-height
+     above (32 px, 44 px on a touch screen); a button next to a field lines
+     up because both take it. */
+  --control-padding-x: var(--space-3);
+  --control-radius: var(--radius-md);
+  --control-font-size: var(--text-md);
+  --control-border-width: 1px;
+  /* The side of a check box and of a radio button. */
+  --control-mark-size: 20px;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+}

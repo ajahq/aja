@@ -1,0 +1,11 @@
+rule "self-pods" {
+  agents = ["label:ci"]
+  k8s {
+    cluster    = "self"
+    namespaces = ["default"]
+    resources  = ["pods"]
+    verbs      = ["get", "list"]
+  }
+  max_ttl   = "15m"
+  approvers = ["ops"]
+}

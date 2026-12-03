@@ -1,0 +1,27 @@
+# People: who may approve, and which teams exist.
+# aja reads this text, targets.aja and rules.aja together.
+
+roles {
+  owners = ["gracie"]
+}
+
+team "admins" {
+  description = "Can change the rules and approve anything"
+  members     = ["gracie"]
+}
+
+team "ops" {
+  members = ["gracie", "alice"]
+}
+
+# Company sign-in: the subject (the "sub" claim of the provider) of a person.
+# sso "00u1example" {
+#   person = "alice"
+# }
+
+# Who approves a change to each text, and how many approvals are needed.
+governance {
+  rules_approvers   = ["admins"]
+  targets_approvers = ["admins"]
+  people_approvers  = ["admins"]
+}

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: aja-server
+description: "The aja server (agent-jit-access): the approval server, minimum startup deployment."
+type: application
+home: https://github.com/ajahq/aja
+# The first source becomes the OCI source annotation, which links the package on ghcr.io to the repository.
+sources:
+  - https://github.com/ajahq/aja
+version: 0.6.2
+appVersion: "0.6.2"

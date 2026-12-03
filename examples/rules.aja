@@ -1,0 +1,61 @@
+# Rules: which agent may reach which target, and who approves.
+# A rule names teams and roles of people.aja, and targets of targets.aja.
+
+# Restarting web services: one person from ops.
+rule "web-restarts" {
+  description = "Restart services on the web hosts"
+  agents      = ["assistant"]
+  ssh {
+    hosts    = ["web*"]
+    logins   = ["deploy"]
+    commands = ["sudo systemctl restart *", "sudo systemctl status *"]
+  }
+  max_ttl   = "30m"
+  approvers = ["ops"]
+  approvals = 1
+}
+
+# Covering agents by label: every agent with the label "web" (set in the join
+# request, which an owner signs, or later by an owner).
+rule "web-status" {
+  agents = ["label:web"]
+  ssh {
+    hosts    = ["web*"]
+    logins   = ["deploy"]
+    commands = ["sudo systemctl status *"]
+  }
+  max_ttl   = "15m"
+  approvers = ["ops"]
+}
+
+rule "lab-pods" {
+  agents = ["assistant"]
+  k8s {
+    cluster    = "prod"
+    namespaces = ["aja-lab"]
+    resources  = ["pods"]
+    verbs      = ["get", "list", "delete"]
+  }
+  max_ttl   = "15m"
+  approvers = ["ops"]
+}
+
+# A role stands for the people who hold it in people.aja.
+rule "lab-restarts" {
+  agents = ["assistant"]
+  k8s {
+    cluster    = "prod"
+    namespaces = ["aja-lab"]
+    resources  = ["deployments.apps"]
+    verbs      = ["get", "patch"]
+  }
+  max_ttl   = "15m"
+  approvers = ["role:owner"]
+}
+
+rule "never-root" {
+  decision = "deny"
+  ssh {
+    logins = ["root"]
+  }
+}

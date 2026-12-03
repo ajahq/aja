@@ -1,0 +1,33 @@
+# Targets: what aja may reach. A target never names a person, a team or a rule.
+# Secret files are named here and stored in the targets directory of the
+# secrets directory (<secrets_dir>/targets). A name is a plain file name.
+# A secret is never in this text.
+
+limits {
+  ssh_max_ttl = "1h"
+  k8s_max_ttl = "1h"
+}
+
+ssh_host "web1" {
+  address   = "192.0.2.10:22"
+  host_keys = ["ssh-ed25519 REPLACE_WITH_THE_HOST_PUBLIC_KEY"]
+  logins    = ["deploy", "readonly"]
+}
+
+cluster "prod" {
+  api                = "https://k8s.example.com:6443"
+  ca_file            = "prod-ca.crt"
+  token_file         = "prod-token"
+  identity_namespace = "aja-identities"
+  namespace "aja-lab" {
+    resource "deployments.apps" {
+      verbs = ["get", "list", "patch"]
+    }
+    resource "pods" {
+      verbs = ["get", "list", "watch", "delete"]
+    }
+    resource "pods/log" {
+      verbs = ["get", "list"]
+    }
+  }
+}

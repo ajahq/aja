@@ -1,0 +1,292 @@
+{{- $awsSecret := and .Values.aws.enabled .Values.aws.saml.existingSecret true }}
+{{- /* The token and the CA at the 0.3 paths: only a 0.3 config that still has
+       clusters (the migration at the first start of 0.4) reads them. */}}
+{{- $legacyKube := and .Values.config (hasKey .Values.config "clusters") .Values.config.clusters | default false }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "aja-server.fullname" . }}
+  labels:
+    {{- include "aja-server.labels" . | nindent 4 }}
+spec:
+  # One writer to the state volume: the Recreate strategy stops the old pod
+  # before the new one starts, so two pods never mount the volume at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "aja-server.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "aja-server.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        # The checksum of the rendered config ConfigMap: a change to the
+        # values that changes config.json rolls the pod, so the server reads
+        # it (aja reads its config only at start). Secrets are left out.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name | default (include "aja-server.fullname" .) }}
+      # The chart projects the service account token itself, only where it is
+      # used (the target-secrets volume with rbac.k8sConnector.enabled, and the
+      # 0.3 path while config.clusters is set). The token the kubelet mounts by
+      # default is 0644, and the server refuses a token file that is readable
+      # by group or others (internal/config/config.go, ValidateCluster).
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        # Secret volumes are root-owned; aja (65532) refuses group- or world-readable
+        # secret files, so `aja copy-secrets` copies them into memory owned by aja
+        # with mode 0400. The init container is the aja image itself by default
+        # (distroless: no shell, nothing else to review or pull). It runs as the
+        # pod's runAsUser, so Kubernetes makes the projected token owned by aja too.
+        # It also makes /dst/targets: the target-secrets volume is mounted at
+        # /etc/aja-secrets/targets, inside the read-only secrets mount of the
+        # server container, and the runtime cannot make that mount point in a
+        # read-only mount.
+        - name: copy-secrets
+          {{- /* No initImage.repository: the aja image itself (its tag or digest,
+               unless initImage sets its own). With a repository: only the
+               initImage tag/digest, the tag of aja means nothing for another image. */}}
+          {{- $initImage := dict "repository" .Values.image.repository "tag" (.Values.initImage.tag | default .Values.image.tag) "digest" (.Values.initImage.digest | default .Values.image.digest) }}
+          {{- if .Values.initImage.repository }}
+          {{- $initImage = dict "repository" .Values.initImage.repository "tag" .Values.initImage.tag "digest" .Values.initImage.digest }}
+          {{- end }}
+          image: "{{ include "aja-server.image" (dict "image" $initImage "default" .Chart.AppVersion) }}"
+          imagePullPolicy: {{ .Values.initImage.pullPolicy | default .Values.image.pullPolicy }}
+          command: ["/aja"]
+          args:
+            - copy-secrets
+            - --from=/src
+            - --to=/dst
+            {{- if $awsSecret }}
+            - --also-from=/aws-src
+            - --also=saml_key,saml_cert
+            {{- end }}
+          resources:
+            {{- toYaml .Values.initImage.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: secrets-src
+              mountPath: /src
+              readOnly: true
+            - name: secrets
+              mountPath: /dst
+            {{- if $awsSecret }}
+            - name: aws-src
+              mountPath: /aws-src
+              readOnly: true
+            {{- end }}
+      containers:
+        - name: aja-server
+          image: "{{ include "aja-server.image" (dict "image" .Values.image "default" .Chart.AppVersion) }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - server
+            - --config
+            - /etc/aja/config.json
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+              protocol: TCP
+          {{- with .Values.extraEnv }}
+          env:
+            {{- range . }}
+            - name: {{ .name }}
+              value: {{ .value }}
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/aja
+              readOnly: true
+            {{- if or .Values.policy.people .Values.policy.targets .Values.policy.rules }}
+            # The texts of a fresh install (policy.people, policy.targets,
+            # policy.rules): copied once, when the state has none.
+            - name: seed
+              mountPath: /etc/aja-seed
+              readOnly: true
+            {{- end }}
+            - name: secrets
+              mountPath: /etc/aja-secrets
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/aja
+            {{- if $legacyKube }}
+            # Only for the first start of 0.4 after a 0.3 install whose
+            # config.clusters is still in the values: Load checks the old
+            # token_file and ca_file paths before the migration moves them.
+            - name: kube-api-access
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+            - name: kube-ca
+              mountPath: /etc/kube-ca
+              readOnly: true
+            {{- end }}
+            {{- if or .Values.rbac.k8sConnector.enabled .Values.targetSecrets }}
+            # The secret files of the targets: <secrets dir>/targets. A cluster
+            # of the Targets text names a plain file of this directory, and
+            # nothing else of the secrets directory (the keys of aja) is
+            # reachable by a name. With rbac.k8sConnector.enabled the directory
+            # has kube-token (the pod's service account token) and kube-ca.crt
+            # (the cluster CA); the migration of a 0.3 deployment maps the
+            # in-cluster paths (/etc/kube-ca/ca.crt, the service account token)
+            # to these two names. targetSecrets adds the keys of a Secret.
+            - name: target-secrets
+              mountPath: /etc/aja-secrets/targets
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: aja-config
+        {{- if or .Values.policy.people .Values.policy.targets .Values.policy.rules }}
+        - name: seed
+          configMap:
+            name: aja-seed
+        {{- end }}
+        - name: secrets-src
+          secret:
+            # The name of the Secret the chart uses; the check that exactly
+            # one secret source is set lives in externalsecret.yaml, which
+            # renders before this volume.
+            {{- $secretName := .Values.secrets.existingSecret }}
+            {{- if .Values.secrets.externalSecret.enabled }}
+            {{- $secretName = include "aja-server.fullname" . }}
+            {{- end }}
+            {{- if .Values.secrets.create.enabled }}
+            {{- $secretName = .Values.secrets.create.name | default (include "aja-server.fullname" .) }}
+            {{- end }}
+            secretName: {{ $secretName }}
+            defaultMode: 0444
+        {{- if $awsSecret }}
+        # The SAML signing key and certificate: copied by the init container to
+        # /etc/aja-secrets/saml_key and saml_cert (0400, owned by aja), because
+        # the server refuses a key file readable by group or others.
+        - name: aws-src
+          secret:
+            secretName: {{ .Values.aws.saml.existingSecret }}
+            defaultMode: 0444
+            items:
+              - key: saml_key
+                path: saml_key
+              - key: saml_cert
+                path: saml_cert
+        {{- end }}
+        - name: secrets
+          emptyDir:
+            medium: Memory
+        - name: state
+          {{- if .Values.persistence.enabled }}
+          {{- if .Values.persistence.existingClaim }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
+          {{- else }}
+          persistentVolumeClaim:
+            claimName: {{ include "aja-server.fullname" . }}
+          {{- end }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if $legacyKube }}
+        # The 0.3 in-cluster paths (see the mounts): the projected token of the
+        # pod and the cluster CA, rendered only while config.clusters is set. The
+        # token is projected with mode 0400, because the server refuses a token
+        # file that is readable by group or others.
+        - name: kube-api-access
+          projected:
+            # Kubernetes makes the projected token owned by the pod's runAsUser when
+            # every container shares it, so 0400 stays readable by aja.
+            defaultMode: 0400
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+        - name: kube-ca
+          configMap:
+            name: kube-root-ca.crt
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
+        {{- if or .Values.rbac.k8sConnector.enabled .Values.targetSecrets }}
+        # The secret files of the targets, in one projected volume (each file
+        # is a link to a file of the same volume, which aja accepts). The token
+        # is projected with mode 0400, because the server refuses a token file
+        # that is readable by group or others.
+        - name: target-secrets
+          projected:
+            defaultMode: 0400
+            sources:
+              {{- if .Values.rbac.k8sConnector.enabled }}
+              - serviceAccountToken:
+                  path: kube-token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: kube-ca.crt
+                      # Kubernetes makes configMap files owned by root, so
+                      # 0400 is unreadable by aja. The CA is public: 0444.
+                      mode: 0444
+              {{- end }}
+              {{- if .Values.targetSecrets }}
+              - secret:
+                  name: {{ .Values.targetSecrets }}
+              {{- end }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

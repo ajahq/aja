@@ -1,0 +1,271 @@
+# The release of the public repository (docs/releasing.md). A tag vX.Y.Z builds the server
+# image for linux/amd64 and linux/arm64, publishes the image and the Helm chart to ghcr.io/ajahq,
+# signs both with a build provenance attestation, and creates the GitHub release with the agent
+# clients. The image has an SBOM attestation too.
+#
+# To run a release again, start this workflow by hand (Actions, release, Run workflow) and enter
+# the tag. The run uses the files of the tag, not the files of the branch that you choose.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to run again, for example v0.6.2"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One run for each tag. A release run is never cancelled by another run.
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  IMAGE: ghcr.io/ajahq/aja-server
+  CHART: ghcr.io/ajahq/charts/aja-server
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: check the tag
+        # The tag is data from a push or from an input. This step checks its form before any
+        # other step uses it.
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "The tag '$TAG' is not of the form vX.Y.Z" >&2
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >>"$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: the tag matches the chart and the changelog
+        run: |
+          CV=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' deploy/helm/aja-server/Chart.yaml)
+          AV=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' deploy/helm/aja-server/Chart.yaml)
+          if [ "$CV" != "$VERSION" ] || [ "$AV" != "$VERSION" ]; then
+            echo "tag $VERSION, Chart.yaml version $CV, appVersion $AV: they must be equal" >&2
+            exit 1
+          fi
+          if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no heading '## [$VERSION]'" >&2
+            exit 1
+          fi
+      - name: image metadata
+        id: meta
+        # The same OCI fields go into the image config (labels) and into the manifests
+        # (annotations). The source field links the package on ghcr.io to this repository.
+        run: |
+          created=$(TZ=UTC git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)
+          fields=$(mktemp)
+          cat >"$fields" <<EOF
+          org.opencontainers.image.title=aja-server
+          org.opencontainers.image.description=The aja server: short-lived, approved access for AI agents
+          org.opencontainers.image.source=https://github.com/ajahq/aja
+          org.opencontainers.image.url=https://github.com/ajahq/aja
+          org.opencontainers.image.documentation=https://github.com/ajahq/aja/tree/main/docs
+          org.opencontainers.image.version=$VERSION
+          org.opencontainers.image.revision=$(git rev-parse HEAD)
+          org.opencontainers.image.created=$created
+          org.opencontainers.image.licenses=Apache-2.0
+          EOF
+          {
+            echo 'labels<<EOF_META'
+            cat "$fields"
+            echo 'EOF_META'
+            echo 'annotations<<EOF_META'
+            sed 's/^/index:/' "$fields"
+            sed 's/^/manifest:/' "$fields"
+            echo 'EOF_META'
+          } >>"$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: build and push the image
+        id: build
+        # The Dockerfile cross-compiles on the runner, so the arm64 image needs no emulation.
+        # The provenance and the SBOM are GitHub attestations (next steps), not extra
+        # manifests in the image index.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          build-args: VERSION=${{ env.VERSION }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: false
+          sbom: false
+      - name: attest the build provenance of the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: SBOM of the image
+        # Syft reads the image from the registry. Without a platform it takes the platform of
+        # the runner. The Go modules are the same on both platforms.
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: attest the SBOM of the image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          sbom-path: sbom.spdx.json
+          push-to-registry: true
+      - name: build the agent clients
+        # The clients in the image, from the same build (the layers are in the cache).
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: clients
+          build-args: VERSION=${{ env.VERSION }}
+          outputs: type=local,dest=dist/clients
+          provenance: false
+          sbom: false
+      - name: attest the build provenance of the clients
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/clients/SHA256SUMS
+      - name: collect the release files
+        run: |
+          mkdir -p dist/release
+          cp dist/clients/aja-* dist/clients/SHA256SUMS dist/release/
+          cp sbom.spdx.json "dist/release/aja-server-$VERSION.spdx.json"
+          (cd dist/release && sha256sum -c SHA256SUMS && ls -l)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/release/
+          if-no-files-found: error
+      - name: install helm
+        # The same pinned release and checksum as the public ci workflow.
+        run: |
+          curl -fsSL -o helm.tgz https://get.helm.sh/helm-v3.20.0-linux-amd64.tar.gz
+          echo "dbb4c8fc8e19d159d1a63dda8db655f9ffa4aac1b9a6b188b34a40957119b286  helm.tgz" | sha256sum -c -
+          tar -xzf helm.tgz linux-amd64/helm
+          sudo mv linux-amd64/helm /usr/local/bin/helm
+          rm helm.tgz
+          helm version --short
+      - name: push the chart
+        id: chart
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          mkdir -p dist
+          helm package deploy/helm/aja-server --destination dist
+          helm push "dist/aja-server-$VERSION.tgz" oci://ghcr.io/ajahq/charts 2>&1 | tee push.log
+          DIGEST=$(sed -n 's/^Digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' push.log | tail -n 1)
+          [ -n "$DIGEST" ] || { echo "no digest in the output of helm push" >&2; exit 1; }
+          echo "digest=$DIGEST" >>"$GITHUB_OUTPUT"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+      - name: attest the build provenance of the chart
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.CHART }}
+          subject-digest: ${{ steps.chart.outputs.digest }}
+          push-to-registry: true
+      - name: summary
+        run: |
+          {
+            echo "## aja $VERSION"
+            echo
+            echo "Image: \`$IMAGE:$VERSION\`"
+            echo
+            echo "Image digest: \`$IMAGE_DIGEST\`"
+            echo
+            echo "Pin the image: \`$IMAGE@$IMAGE_DIGEST\`"
+            echo
+            echo "Chart: \`oci://$CHART\` version \`$VERSION\`, digest \`$CHART_DIGEST\`"
+            echo
+            echo "Verify the image:"
+            echo
+            echo '```sh'
+            echo "gh attestation verify oci://$IMAGE@$IMAGE_DIGEST --owner ajahq"
+            echo '```'
+            echo
+            echo "Verify the chart:"
+            echo
+            echo '```sh'
+            echo "gh attestation verify oci://$CHART@$CHART_DIGEST --owner ajahq"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          CHART_DIGEST: ${{ steps.chart.outputs.digest }}
+
+  release:
+    # The GitHub release. It is a separate job, so that only this job may write to the repository.
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: create the release
+        # The notes are the section of this version in CHANGELOG.md. A run again of the same
+        # tag replaces the notes and the files of the release.
+        run: |
+          VERSION="${TAG#v}"
+          awk -v v="$VERSION" '
+            /^## \[/ { if (on) exit; on = (index($0, "## [" v "]") == 1); next }
+            on { print }
+          ' CHANGELOG.md >notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "The section $VERSION of CHANGELOG.md is empty" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md
+          fi
+          {
+            echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            echo
+            echo 'Verify a client:'
+            echo
+            echo '```sh'
+            echo "gh attestation verify aja-linux-amd64 --owner ajahq"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}

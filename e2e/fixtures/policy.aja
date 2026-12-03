@@ -1,0 +1,27 @@
+# Policy the browser tests start from (the 0.3 single-file form: the first
+# start of 0.4 moves it into the three texts). It has no roles block yet, so
+# the first person to sign in (gracie, the bootstrap person) is offered the
+# "make yourself the owner" step, a proposal for the People text. The
+# two-person rule is off, because one person approves every change here.
+
+group "ops" {
+  members = ["gracie"]
+}
+
+settings {
+  policy_approvers = ["ops"]
+  policy_approvals = 1
+  two_person       = false
+}
+
+rule "web-restarts" {
+  agents = ["assistant"]
+  ssh {
+    hosts    = ["web1"]
+    logins   = ["deploy"]
+    commands = ["echo *"]
+  }
+  max_ttl   = "1h"
+  approvers = ["ops"]
+  approvals = 1
+}

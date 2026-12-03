@@ -1,0 +1,22 @@
+{{- /*
+  The three texts of a fresh install (people.aja, targets.aja, rules.aja).
+  aja copies them into its state directory at its first start, ONLY when the
+  state directory has no texts yet. After that the texts in the state
+  directory are the only copy: a later change here does nothing. Change the
+  texts in aja (a proposal that people approve), not in the values.
+*/ -}}
+{{- if or .Values.policy.people .Values.policy.targets .Values.policy.rules }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aja-seed
+  labels:
+    app.kubernetes.io/name: aja-server
+data:
+  people.aja: |
+    {{- .Values.policy.people | nindent 4 }}
+  targets.aja: |
+    {{- .Values.policy.targets | nindent 4 }}
+  rules.aja: |
+    {{- .Values.policy.rules | nindent 4 }}
+{{- end }}

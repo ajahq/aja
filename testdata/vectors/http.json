@@ -1,0 +1,39 @@
+{
+  "description": "HTTP request signing. The genesis field is the digest of the test genesis bundle (TEST_BUNDLE). Headers: AJA-Key, AJA-Timestamp, AJA-Nonce, AJA-Signature.",
+  "cases": [
+    {
+      "body_b64u": "eyJidW5kbGUiOiIyYzIyY2ViNjkyNTZkNjVlMGRlNzRlMjAyZDYxOWRkNjQ2MjFkYzEwY2FkNDI0ZWI1OTFhODY3ZTQ3NDIxYWY3Iiwid2FpdF9zZWNvbmRzIjoyNX0",
+      "doc": {
+        "type": "aja.http.v1",
+        "method": "POST",
+        "path": "/v1/issuer/poll",
+        "query": "",
+        "body_sha256": "c8bb25ffca51828540d96e739c35c0f1d56265f006af1ec017c8b3bcff8463eb",
+        "key": "issuer:infra",
+        "timestamp": 1792000000,
+        "nonce": "eDd7UldXtJRCf4kBT5fXmQ",
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "digest": "a534d8623cf6c554e08c5b8a7cd5670981fcef7bf564dbc81f02383a406dcb0d",
+      "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE",
+      "signature": "dKZpsHK-LFK_JNiVJkDji9h-fYLlvXqY7rG1Loibx6bHHZp1Vuu8T7Wx8ZiosQgR3miILpOnG_KXdzcYZiqNDQ"
+    },
+    {
+      "body_b64u": "",
+      "doc": {
+        "type": "aja.http.v1",
+        "method": "GET",
+        "path": "/v1/requests/req_01JABCDEFGHJKMNPQRSTVWXYZ0/wait",
+        "query": "after=3&timeout=30",
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "key": "cred:assistant/vm",
+        "timestamp": 1792000005,
+        "nonce": "Ym4eO2k1xmosirnIT8PdVQ",
+        "genesis": "2c22ceb69256d65e0de74e202d619dd64621dc10cad424eb591a867e47421af7"
+      },
+      "digest": "0f0532ad3b287ca607bdca4d7e444f9b1ea5515cad7bc517a7b65a3db70a0a25",
+      "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg",
+      "signature": "cGjo9AzlVizyKVsocDH3OJQ9ungi2f-tzyfHEAC-NrwWorlJG4b_AaZGkn-Eo9yGxbhq37R3_2Hy0ANVctanAw"
+    }
+  ]
+}

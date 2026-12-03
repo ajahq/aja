@@ -1,0 +1,118 @@
+{{- /*
+  The server configuration: the user's values under config, with the
+  in-container paths owned by the chart (the user never writes them), and
+  public_url and rp_id derived from ingress.host when the user did not set
+  them. The scheme of public_url is https when ingress.tls.enabled or
+  gateway.enabled is true (a Gateway route always ends TLS). Else it is http.
+*/ -}}
+{{- $host := .Values.ingress.host | default "" }}
+{{- $scheme := "http" }}
+{{- if or .Values.ingress.tls.enabled .Values.gateway.enabled -}}
+{{- $scheme = "https" -}}
+{{- end -}}
+{{- $cfg := deepCopy .Values.config }}
+{{- if and (not (hasKey $cfg "public_url")) $host }}
+{{- $_ := set $cfg "public_url" (printf "%s://%s" $scheme $host) }}
+{{- end }}
+{{- if and (not (hasKey $cfg "rp_id")) $host }}
+{{- $_ := set $cfg "rp_id" $host }}
+{{- end }}
+{{- if hasKey $cfg "ntfy" }}
+{{- if or (hasKey $cfg.ntfy "url") (hasKey $cfg.ntfy "token_file") }}
+{{- $hint := "" }}
+{{- if and (hasKey $cfg.ntfy "url") (kindIs "string" $cfg.ntfy.url) }}
+{{- $hint = printf ". Add the host of the old url (%s) to config.ntfy.allowed_hosts, or no personal channel works" (urlParse $cfg.ntfy.url).host }}
+{{- else }}
+{{- $hint = ". Set config.ntfy.allowed_hosts to the ntfy servers people may use, or no personal channel works" }}
+{{- end }}
+{{- fail (printf "the shared ntfy channel was removed in 0.3.24: each person sets their own topic on their profile page; remove config.ntfy.url and config.ntfy.token_file%s" $hint) }}
+{{- end }}
+{{- end }}
+{{- if .Values.aws.enabled }}
+{{- if hasKey $cfg "aws" }}
+{{- fail "set the AWS connector with the aws values, not config.aws" }}
+{{- end }}
+{{- if not .Values.aws.region }}
+{{- fail "aws.region is required when aws.enabled" }}
+{{- end }}
+{{- /* The connector's own keys, verbatim. The chart sets the saml file paths only when aws.saml.existingSecret names a Secret that holds them. A path that is set must exist, or aja does not start. With no path, aja makes its own key in the state directory. */ -}}
+{{- $saml := dict }}
+{{- if .Values.aws.saml.existingSecret }}
+{{- $_ := set $saml "signing_key_file" "/etc/aja-secrets/saml_key" }}
+{{- $_ := set $saml "certificate_file" "/etc/aja-secrets/saml_cert" }}
+{{- end }}
+{{- if .Values.aws.saml.entity_id }}
+{{- $_ := set $saml "entity_id" .Values.aws.saml.entity_id }}
+{{- end }}
+{{- /* The accounts are in the Targets text (0.4). A 0.3 values file still has aws.accounts: it is passed through, so the first start of 0.4 can migrate it (the leftover key is then ignored with a warning). NOTES.txt says to move it. */ -}}
+{{- $aws := dict "region" .Values.aws.region "saml" $saml }}
+{{- if .Values.aws.accounts }}
+{{- $_ := set $aws "accounts" .Values.aws.accounts }}
+{{- end }}
+{{- range $k := list "endpoint" "max_ttl" "source_ip" }}
+{{- if hasKey $.Values.aws $k }}
+{{- if get $.Values.aws $k }}
+{{- $_ := set $aws $k (get $.Values.aws $k) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $_ := set $cfg "aws" $aws }}
+{{- end }}
+{{- /* secrets.keys lists the keys that the Secret holds. The chart sets ca_key_file only when ca_key is listed. */ -}}
+{{- range $k := .Values.secrets.keys }}
+{{- if not (or (eq $k "ca_key") (eq $k "ca_key_next")) }}
+{{- fail (printf "secrets.keys: %q is not a key the chart can list; the values are ca_key and ca_key_next (the SAML files come from aws.saml.existingSecret)" $k) }}
+{{- end }}
+{{- end }}
+{{- if has "ca_key" .Values.secrets.keys }}
+{{- $_ := set $cfg "ca_key_file" "/etc/aja-secrets/ca_key" }}
+{{- else if .Values.secrets.create.caKey }}
+{{- fail "secrets.create.caKey is set but secrets.keys does not list ca_key: aja would not use the key. Add ca_key to secrets.keys" }}
+{{- else if and .Values.secrets.externalSecret.enabled (has "ca_key" .Values.secrets.externalSecret.properties) }}
+{{- fail "secrets.externalSecret.properties syncs ca_key but secrets.keys does not list ca_key: aja would not use the key. Add ca_key to secrets.keys, or remove ca_key from the properties to let aja generate its CA" }}
+{{- end }}
+{{- /* ca_key_next is the next SSH CA key of a rotation of a configured CA. It needs ca_key. */ -}}
+{{- if has "ca_key_next" .Values.secrets.keys }}
+{{- if not (has "ca_key" .Values.secrets.keys) }}
+{{- fail "secrets.keys lists ca_key_next but not ca_key: a rotation needs a configured CA. Add ca_key to secrets.keys" }}
+{{- end }}
+{{- $_ := set $cfg "ca_next_key_file" "/etc/aja-secrets/ca_key_next" }}
+{{- else if and .Values.secrets.externalSecret.enabled (has "ca_key_next" .Values.secrets.externalSecret.properties) }}
+{{- fail "secrets.externalSecret.properties syncs ca_key_next but secrets.keys does not list ca_key_next: aja would not use the key. Add ca_key_next to secrets.keys, or remove it from the properties" }}
+{{- end }}
+{{- $_ := set $cfg "passkeys_file" "/var/lib/aja/passkeys.json" }}
+{{- $_ := set $cfg "audit_file" "/var/lib/aja/audit.jsonl" }}
+{{- $_ := set $cfg "state_file" "/var/lib/aja/requests.json" }}
+{{- $_ := set $cfg "policy_file" "/var/lib/aja/policy.aja" }}
+{{- $_ := set $cfg "policy_history_dir" "/var/lib/aja/history" }}
+{{- /* The secrets directory: the files a Targets text names (cluster CA and token). */ -}}
+{{- $_ := set $cfg "secrets_dir" "/etc/aja-secrets" }}
+{{- $seed := or .Values.policy.people .Values.policy.targets .Values.policy.rules }}
+{{- if $seed }}
+{{- if not (and .Values.policy.people .Values.policy.targets .Values.policy.rules) }}
+{{- fail "set all three of policy.people, policy.targets and policy.rules, or none: aja starts from the three texts together" }}
+{{- end }}
+{{- $_ := set $cfg "seed_dir" "/etc/aja-seed" }}
+{{- end }}
+{{- if .Values.metrics.enabled }}
+{{- if not (or .Values.metrics.allowFrom .Values.metrics.tokenKey) }}
+{{- fail "metrics.enabled needs metrics.allowFrom (CIDRs of the scrapers) or metrics.tokenKey (a key of the secret). /metrics is never public." }}
+{{- end }}
+{{- $m := dict "enabled" true }}
+{{- if .Values.metrics.allowFrom }}
+{{- $_ := set $m "allow_from" .Values.metrics.allowFrom }}
+{{- end }}
+{{- if .Values.metrics.tokenKey }}
+{{- $_ := set $m "token_file" (printf "/etc/aja-secrets/%s" .Values.metrics.tokenKey) }}
+{{- end }}
+{{- $_ := set $cfg "metrics" $m }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aja-config
+  labels:
+    app.kubernetes.io/name: aja-server
+data:
+  config.json: |
+    {{- toPrettyJson $cfg | nindent 4 }}

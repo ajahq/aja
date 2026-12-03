@@ -1,0 +1,3 @@
+# Made by the init service. They hold your config and the CA key.
+/config.json
+/secrets/

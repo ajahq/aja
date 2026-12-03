@@ -1,0 +1,19 @@
+# People for the compose option. The person "owner" is the bootstrap person
+# of config.json. Change the names to match your people.
+
+roles {
+  owners = ["owner"]
+}
+
+team "ops" {
+  description = "People who approve access to the example host"
+  members     = ["owner"]
+}
+
+# One person: the proposer may approve the own change.
+governance {
+  rules_approvers   = ["ops"]
+  targets_approvers = ["ops"]
+  people_approvers  = ["ops"]
+  two_person        = false
+}

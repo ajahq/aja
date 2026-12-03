@@ -1,0 +1,165 @@
+{
+  "description": "Policy path pattern matching, and validity of patterns and concrete paths.",
+  "match": [
+    {
+      "pattern": "ssh/hosts/+/certificate",
+      "path": "ssh/hosts/web1/certificate",
+      "match": true
+    },
+    {
+      "pattern": "ssh/hosts/+/certificate",
+      "path": "ssh/hosts/web1/other",
+      "match": false
+    },
+    {
+      "pattern": "ssh/hosts/+/certificate",
+      "path": "ssh/hosts/certificate",
+      "match": false
+    },
+    {
+      "pattern": "ssh/*",
+      "path": "ssh/hosts/web1/certificate",
+      "match": true
+    },
+    {
+      "pattern": "ssh/*",
+      "path": "ssh",
+      "match": false
+    },
+    {
+      "pattern": "aws/accounts/prod/*",
+      "path": "aws/accounts/prod/roles/deploy/assume",
+      "match": true
+    },
+    {
+      "pattern": "aws/accounts/prod/*",
+      "path": "aws/accounts/dev/roles/deploy/assume",
+      "match": false
+    },
+    {
+      "pattern": "aws/+",
+      "path": "aws/x/y",
+      "match": false
+    },
+    {
+      "pattern": "ssh/hosts/web1/certificate",
+      "path": "ssh/hosts/web1/certificate",
+      "match": true
+    },
+    {
+      "pattern": "ssh/hosts/web1/certificate",
+      "path": "ssh/hosts/web1/certificate/x",
+      "match": false
+    },
+    {
+      "pattern": "aws/accounts/+/roles/admin/*",
+      "path": "aws/accounts/prod/roles/admin/assume",
+      "match": true
+    },
+    {
+      "pattern": "ssh/*",
+      "path": "aws/accounts/prod",
+      "match": false
+    }
+  ],
+  "valid_pattern": [
+    {
+      "pattern": "ssh/*",
+      "valid": true
+    },
+    {
+      "pattern": "aws/accounts/+/roles/+/assume",
+      "valid": true
+    },
+    {
+      "pattern": "+/hosts",
+      "valid": false
+    },
+    {
+      "pattern": "*",
+      "valid": false
+    },
+    {
+      "pattern": "ssh",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/a/*/b",
+      "valid": false
+    },
+    {
+      "pattern": "SSH/x",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/a b",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/.hidden",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/a/**",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/a+",
+      "valid": false
+    },
+    {
+      "pattern": "ssh/a/a/a/a/a/a/a/a/a/a/a/a/a/a/b",
+      "valid": true
+    },
+    {
+      "pattern": "ssh/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/b",
+      "valid": false
+    },
+    {
+      "pattern": "1ssh/x",
+      "valid": false
+    }
+  ],
+  "valid_path": [
+    {
+      "path": "ssh/hosts/web1/certificate",
+      "valid": true
+    },
+    {
+      "path": "aws/accounts/prod/roles/deploy/assume",
+      "valid": true
+    },
+    {
+      "path": "ssh/+/x",
+      "valid": false
+    },
+    {
+      "path": "ssh/a/*",
+      "valid": false
+    },
+    {
+      "path": "ssh",
+      "valid": false
+    },
+    {
+      "path": "ssh/Web1",
+      "valid": false
+    },
+    {
+      "path": "ssh/a..b",
+      "valid": true
+    },
+    {
+      "path": "ssh/x/",
+      "valid": false
+    },
+    {
+      "path": "ssh//x",
+      "valid": false
+    },
+    {
+      "path": "-ssh/x",
+      "valid": false
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+# CI of the public repository, on GitHub Actions. It is a small copy of the checks
+# that matter for a change; the full internal CI stays on the maintainer's Gitea.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-go@v5.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4.4.0
+        with:
+          # The browser-script tests in internal/server run the static JS under node.
+          node-version: "22"
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal)"
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        # AJA_REQUIRE_NODE makes a missing node fail the run instead of skipping tests.
+        run: go test -race ./...
+        env:
+          GOFLAGS: -mod=vendor
+          AJA_REQUIRE_NODE: "1"
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: gitleaks
+        # The container image, not gitleaks-action (which needs a licence for organisations).
+        run: docker run --rm -v "$PWD":/src:ro -w /src zricethezav/gitleaks:v8.21.2 dir . --config .gitleaks.toml --redact --no-banner
+
+  operator-compat:
+    # The Kubernetes quick start check with aja built from this commit and the latest
+    # released aja-operator. Enable once ghcr.io/ajahq images are published.
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: the latest released aja-operator
+        # The image and the chart of that release, from ghcr.io. kind.sh --build builds
+        # the operator image from AJA_OPERATOR_SRC: here that is a directory with a
+        # Dockerfile that only names the release image.
+        run: |
+          OP=$(git ls-remote --tags --refs https://github.com/ajahq/aja-operator 'v*' |
+            sed -n 's|.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+          test -n "$OP"
+          echo "aja-operator $OP"
+          mkdir -p "$RUNNER_TEMP/operator-src" "$RUNNER_TEMP/operator-chart"
+          printf 'FROM ghcr.io/ajahq/aja-operator:%s\n' "$OP" >"$RUNNER_TEMP/operator-src/Dockerfile"
+          helm pull oci://ghcr.io/ajahq/charts/aja-operator --version "$OP" --untar --untardir "$RUNNER_TEMP/operator-chart"
+      - name: quick start check
+        run: deploy/quickstart/verify.sh --build
+        env:
+          AJA_OPERATOR_SRC: ${{ runner.temp }}/operator-src
+          AJA_OPERATOR_CHART: ${{ runner.temp }}/operator-chart/aja-operator

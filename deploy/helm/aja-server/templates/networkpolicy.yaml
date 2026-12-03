@@ -1,0 +1,109 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $from := concat (.Values.networkPolicy.allowFrom | default list) (.Values.networkPolicy.extraFrom | default list) }}
+{{- if not $from }}
+{{- fail "networkPolicy.enabled needs a source: set networkPolicy.allowFrom or networkPolicy.extraFrom. An empty list would allow every source." }}
+{{- end }}
+{{- $eg := .Values.networkPolicy.egress }}
+{{- $egress := and $eg.enabled true }}
+{{- if and $egress (not $eg.allowAll) }}
+{{- /* The values that say a connector needs to leave the pod. The Targets text
+       (hosts, clusters) is only known when policy.targets seeds it. */}}
+{{- $cfg := .Values.config | default dict }}
+{{- $needs := list }}
+{{- if .Values.aws.enabled }}{{ $needs = append $needs "aws.enabled (STS)" }}{{ end }}
+{{- if $cfg.oidc }}{{ $needs = append $needs "config.oidc (the issuer)" }}{{ end }}
+{{- if $cfg.webhooks }}{{ $needs = append $needs "config.webhooks" }}{{ end }}
+{{- if $cfg.slack }}{{ $needs = append $needs "config.slack (slack.com, TCP 443)" }}{{ end }}
+{{- if $cfg.ntfy }}{{ $needs = append $needs "config.ntfy" }}{{ end }}
+{{- /* SSH hosts need no entry: aja only signs certificates, the agent connects. */}}
+{{- if or $cfg.clusters .Values.policy.targets }}{{ $needs = append $needs "Kubernetes clusters other than this one (config.clusters or policy.targets)" }}{{ end }}
+{{- if and $needs (not $eg.extra) }}
+{{- fail (printf "networkPolicy.egress.extra is empty but egress needs are configured: %s. Egress is default-deny, so the server could not reach them. List each destination in networkPolicy.egress.extra (cidr + ports), or set networkPolicy.egress.enabled=false, or networkPolicy.egress.allowAll=true (not recommended)." (join ", " $needs)) }}
+{{- end }}
+{{- if and .Values.rbac.k8sConnector.enabled (not $eg.apiServerCIDRs) }}
+{{- fail "networkPolicy.egress.apiServerCIDRs is required with rbac.k8sConnector.enabled: without it the server cannot reach the API server (the kubernetes Service IP and the API server endpoints, as CIDRs), or set networkPolicy.egress.allowAll=true" }}
+{{- end }}
+{{- range $i, $e := $eg.extra }}
+{{- if not $e.cidr }}{{ fail (printf "networkPolicy.egress.extra[%d].cidr is required" $i) }}{{ end }}
+{{- if not $e.ports }}{{ fail (printf "networkPolicy.egress.extra[%d].ports is required (TCP ports)" $i) }}{{ end }}
+{{- if and (eq (toString $e.cidr) "0.0.0.0/0") (not $e.except) }}{{ fail (printf "networkPolicy.egress.extra[%d]: cidr 0.0.0.0/0 needs except (at least 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), so the internet entry does not also open the private networks; list LAN destinations as their own /32 entries" $i) }}{{ end }}
+{{- end }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aja-server.fullname" . }}
+  labels:
+    {{- include "aja-server.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aja-server.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if $egress }}
+    - Egress
+    {{- end }}
+  ingress:
+    # Only the listed sources reach the port of the server. The server reads
+    # the client IP from X-Forwarded-For of a trusted proxy, so nothing but
+    # that proxy may connect to it.
+    - from:
+        {{- toYaml $from | nindent 8 }}
+      ports:
+        - port: {{ .Values.containerPort }}
+          protocol: TCP
+    {{- if and .Values.metrics.enabled .Values.metrics.scrapeFrom }}
+    # The metrics scrapers (metrics.scrapeFrom). The server still checks
+    # metrics.allowFrom and the token.
+    - from:
+        {{- toYaml .Values.metrics.scrapeFrom | nindent 8 }}
+      ports:
+        - port: {{ .Values.containerPort }}
+          protocol: TCP
+    {{- end }}
+  {{- if $egress }}
+  egress:
+    {{- if $eg.allowAll }}
+    # networkPolicy.egress.allowAll: every destination is allowed.
+    - {}
+    {{- else }}
+    # Cluster DNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $eg.dnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    {{- if $eg.apiServerCIDRs }}
+    # The Kubernetes API server.
+    - to:
+        {{- range $eg.apiServerCIDRs }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports:
+        {{- range $eg.apiServerPorts }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+    {{- end }}
+    {{- range $eg.extra }}
+    # {{ .name | default "extra" }}
+    - to:
+        - ipBlock:
+            cidr: {{ .cidr }}
+            {{- with .except }}
+            except:
+              {{- toYaml . | nindent 14 }}
+            {{- end }}
+      ports:
+        {{- range .ports }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+    {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

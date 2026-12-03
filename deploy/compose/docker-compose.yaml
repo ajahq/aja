@@ -1,0 +1,62 @@
+# aja with Docker Compose: one container, one state volume.
+# Start it with: docker compose up
+# See README.md in this directory.
+
+name: aja
+
+services:
+  # Runs once before the server. It makes config.json and the SSH CA key
+  # when they are missing, and it seeds the three texts on the state volume.
+  init:
+    image: alpine:3.20
+    user: "0:0"
+    restart: "no"
+    environment:
+      AJA_UID: "${AJA_UID:-1000}"
+      AJA_GID: "${AJA_GID:-1000}"
+      AJA_PORT: "${AJA_PORT:-8740}"
+    volumes:
+      - ./:/work
+      - aja-state:/state
+    command:
+      - sh
+      - -ec
+      - |
+        cd /work
+        if [ ! -f config.json ]; then
+          sed "s#http://localhost:8740#http://localhost:$$AJA_PORT#" config.example.json > config.json
+          echo "init: made config.json from config.example.json"
+        fi
+        if [ ! -f /state/rules.aja ]; then
+          for t in people targets rules; do
+            cp "$$t.example.aja" "/state/$$t.aja"
+          done
+          echo "init: seeded the three texts (people, targets, rules) on the state volume"
+        fi
+        chown -R "$$AJA_UID:$$AJA_GID" config.json /state
+        chmod 0600 config.json
+
+  aja:
+    image: "${AJA_IMAGE:-ghcr.io/ajahq/aja-server}:${AJA_TAG:-0.6.2}"
+    user: "${AJA_UID:-1000}:${AJA_GID:-1000}"
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: ["server", "--config", "/etc/aja/config.json"]
+    ports:
+      # Only this computer may connect. Passkeys need localhost or HTTPS.
+      - "127.0.0.1:${AJA_PORT:-8740}:8740"
+    volumes:
+      - ./config.json:/etc/aja/config.json:ro
+      # ./secrets/targets holds the CA and token files of the clusters of the
+      # Targets text. It holds nothing else.
+      - ./secrets:/etc/aja-secrets:ro
+      - aja-state:/var/lib/aja
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  aja-state:

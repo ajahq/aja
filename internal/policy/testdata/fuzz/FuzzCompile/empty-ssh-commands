@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("group \"a0000\" {\n  members = [\"a00\"]\n}\ngroup \"ops\" {\n  members = [\"a00000\", \"a0000\"]\n}\nsettings {\n  policy_approvers = [\"ops\"]\n}\nrule \"a0\" {\n  description = \"0\"\n  agents = [\"assistant\"]\n  ssh {\n    hosts = [\"web1\"]\n    logins = [\"deploy\"]\n    commands = []\n  }\n  max_ttl = \"1m\"\n  approvers = [\"ops\"]\n}\n")

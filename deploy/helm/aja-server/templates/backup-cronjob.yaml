@@ -1,0 +1,105 @@
+{{- if and .Values.backup.enabled .Values.persistence.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "aja-server.fullname" . }}-backup
+  labels:
+    {{- include "aja-server.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  # One backup at a time: the second one waits for the first to finish.
+  concurrencyPolicy: Forbid
+  # A run that cannot start (for example a Pending pod) fails visibly and
+  # does not block every later run.
+  startingDeadlineSeconds: {{ .Values.backup.startingDeadlineSeconds }}
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: {{ .Values.backup.activeDeadlineSeconds }}
+      template:
+        metadata:
+          labels:
+            # Not the selector labels of the server: the Deployment and the
+            # Service pick up pods by them, and the backup pod must not be
+            # one of them.
+            app.kubernetes.io/name: {{ include "aja-server.name" . }}-backup
+            app.kubernetes.io/instance: {{ .Release.Name }}
+        spec:
+          restartPolicy: OnFailure
+          # The backup needs no access to the Kubernetes API.
+          automountServiceAccountToken: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: "{{ include "aja-server.image" (dict "image" .Values.backup.image "default" "") }}"
+              imagePullPolicy: {{ .Values.backup.image.pullPolicy }}
+              command:
+                - sh
+                - -ec
+                - |
+                  umask 077
+                  # A run killed half way (activeDeadlineSeconds) leaves only a
+                  # .part file: remove old ones, write to a temp name and move
+                  # it to the final name only when tar succeeded. The rotation
+                  # below counts completed archives only.
+                  rm -f /backups/.aja-state-*.part
+                  ts=$(date -u +%Y%m%dT%H%M%SZ)
+                  # sessions.json is left out on purpose: a restore then signs
+                  # everyone out, and cannot revive a session that ended after
+                  # this backup.
+                  tar -C /state --exclude=./sessions.json -czf "/backups/.aja-state-$ts.tar.gz.part" .
+                  mv "/backups/.aja-state-$ts.tar.gz.part" "/backups/aja-state-$ts.tar.gz"
+                  ls -1t /backups/aja-state-*.tar.gz | tail -n +$((KEEP+1)) | xargs -r rm --
+                  ls -l /backups
+              env:
+                # How many archives are kept: the older ones are deleted.
+                - name: KEEP
+                  value: {{ .Values.backup.keep | quote }}
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: state
+                  mountPath: /state
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            # The same state volume the Deployment uses.
+            - name: state
+              persistentVolumeClaim:
+                claimName: {{ .Values.persistence.existingClaim | default (include "aja-server.fullname" .) }}
+            - name: backups
+              {{- if .Values.backup.persistence.enabled }}
+              persistentVolumeClaim:
+                claimName: {{ .Values.backup.persistence.existingClaim | default (printf "%s-backups" (include "aja-server.fullname" .)) }}
+              {{- else }}
+              emptyDir: {}
+              {{- end }}
+          # The state volume is typically ReadWriteOnce: it can only be
+          # attached to the node of the aja-server pod, so the backup runs
+          # on that node.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      {{- include "aja-server.selectorLabels" . | nindent 22 }}
+                  topologyKey: kubernetes.io/hostname
+{{- end }}

@@ -1,0 +1,16 @@
+# kind cluster for the aja quick start. One node. The TLS proxy is on node port
+# 30443. kind publishes it on 127.0.0.1 only, so no other computer reaches it.
+# kind.sh changes hostPort when you pass --port.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+# The pod network is fixed, so aja-server can trust the TLS proxy by its range
+# (trusted_proxies in aja-server-values.yaml).
+networking:
+  podSubnet: 10.244.0.0/16
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30443
+        hostPort: 8443
+        listenAddress: 127.0.0.1
+        protocol: TCP

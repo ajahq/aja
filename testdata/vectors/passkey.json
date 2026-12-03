@@ -1,0 +1,294 @@
+{
+  "description": "Passkey assertion verification. Apply checks in the order listed on passkey.Verify; expect is \"ok\" or the first failing check's error code. `target` is the expected 32-byte challenge in hex. `allow_backup_eligible` (per case) is the value of settings.passkey.allow_backup_eligible for that case (default false). `signin_challenge` is the fixed vector for signin_challenge(nonce) = SHA-256(\"aja-v1 signin\" || 0x00 || nonce).",
+  "cases": [
+    {
+      "name": "ES256 valid (BE/BS flags set)",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": true,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEQCICuEo38YupCHIae1MNQTc9X5I0JBBOUhIfl2kPrXqWkWAiA-lg5oMfGB3ZQd7osLeLdChUikcN-HjCAibYM10op2xA",
+      "expect": "ok"
+    },
+    {
+      "name": "EdDSA valid",
+      "alg": "EdDSA",
+      "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "whWGzmhM6KoXsCVeihnkztWBK5kVaXMdgg6ZMGhL-BZfRTNJO_McrKCjJfGBh83gYYo8s-Y0XFgX3HBoxiFgAA",
+      "expect": "ok"
+    },
+    {
+      "name": "ES256 valid with non-zero counter",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAABw",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCIQDTjvB5imXFADyjKBVVTkQ_QxJsUByu-hAoNh4ePeKBhQIgX9CTgRE99TJW2CQ81QUMp4n-OsK4UDDFruprxDwTjXg",
+      "expect": "ok"
+    },
+    {
+      "name": "BE flag set, not allowed",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEQCICuEo38YupCHIae1MNQTc9X5I0JBBOUhIfl2kPrXqWkWAiA-lg5oMfGB3ZQd7osLeLdChUikcN-HjCAibYM10op2xA",
+      "expect": "passkey_backup_eligible"
+    },
+    {
+      "name": "BE flag set, allowed",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": true,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIdAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEQCICuEo38YupCHIae1MNQTc9X5I0JBBOUhIfl2kPrXqWkWAiA-lg5oMfGB3ZQd7osLeLdChUikcN-HjCAibYM10op2xA",
+      "expect": "ok"
+    },
+    {
+      "name": "BS flag only (0x40), allowed by default",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIJFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCID978wkcgVMzmhY0fVXBNNjG1mVrjsUJyp9-h-rEmGNPAiEAlzBNdQsnDO1i6GP8bXMpjuFVGFl8RMxTE14zhARWkLk",
+      "expect": "ok"
+    },
+    {
+      "name": "UP and UV only",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCIQDhCbp2FLgnHrLzulPPhqG2KXvbbkozMOqu5Rw9UrwnlwIgUEhV_xjiQaPZmmnUC4pmiObCbNLIl5ZW09YUGgIz1jQ",
+      "expect": "ok"
+    },
+    {
+      "name": "rp id mismatch",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "SXyxFFh6tdu62dQFcdieRmAtBDIpnZzdDhEfpiQarsIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCIQC4_uqYxDxLt1BBOe-xrsKgNeDEDStESNs2h90aD1pNbAIgZKNaP_258pJ6g5BT46gmap1ybjGP-BwogOKVGPbHjKw",
+      "expect": "passkey_rpid_mismatch"
+    },
+    {
+      "name": "user not present",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIEAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEQCIB6_3-LwilX6FLgubJ_xnh8yfYqrwvQRYbA47hKmv0WoAiBI62Wr6gGBqbtnkmr4O_WETjLbHwZ_aAi2UdDxQPt2nA",
+      "expect": "passkey_user_not_present"
+    },
+    {
+      "name": "user not verified",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIBAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEYCIQDW5TuWZcI74Qz-JTzybEpKyWWoZYbJoPpzbxKE_YD4hwIhALG8ikElrlZy-FpRfcn3vm_1q2Hx2CcOf5WkxMsWIVVp",
+      "expect": "passkey_user_not_verified"
+    },
+    {
+      "name": "wrong type",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCIFTn1DFr2ggxkN6Xfgcn-VUBo4k43KY6fz_qZhFRyrWoAiEAojrG3FSzC2MnIJNlnApwijMeVjKw8jDs_ecDSiI2-a8",
+      "expect": "passkey_wrong_type"
+    },
+    {
+      "name": "challenge for another target",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoic1BYMG5mckR6WDJmeTBpN2lNUV8tQTlIdkMySXdBQV9hbG4zdFd3bDFOUSIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEQCIEGnQSla2jbrX05diphw_MaxhTAAwgJeLWqGVxyHL4k8AiAYgrBADNQpIeCa_KA52oz8DZbXBvmcisH8LdOM8ygzFA",
+      "expect": "passkey_challenge_mismatch"
+    },
+    {
+      "name": "origin not allowed",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYWphLmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ",
+      "signature": "MEQCIBQ4BNx9imeauTL7ru27naJ3Ys1l1Aay3q_dDLRgmIGPAiAqL2aOMVYCh4rZDMIBCwjFx2nm8un_PJLXGMp5V8xbug",
+      "expect": "passkey_origin_not_allowed"
+    },
+    {
+      "name": "cross origin",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6dHJ1ZX0",
+      "signature": "MEUCIEgQNKBY94iy3SjOqd__aHnSaPwlrYNlGiM8mAekZ_esAiEA1CIZ91OPNOMfILS1jxKW6es7VBLz1KVPq5_pqxyxjIQ",
+      "expect": "passkey_cross_origin"
+    },
+    {
+      "name": "signature by another key",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "whWGzmhM6KoXsCVeihnkztWBK5kVaXMdgg6ZMGhL-BZfRTNJO_McrKCjJfGBh83gYYo8s-Y0XFgX3HBoxiFgAA",
+      "expect": "passkey_bad_signature"
+    },
+    {
+      "name": "authenticator data too short",
+      "alg": "EdDSA",
+      "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "whWGzmhM6KoXsCVeihnkztWBK5kVaXMdgg6ZMGhL-BZfRTNJO_McrKCjJfGBh83gYYo8s-Y0XFgX3HBoxiFgAA",
+      "expect": "passkey_bad_authdata"
+    },
+    {
+      "name": "client data not JSON",
+      "alg": "EdDSA",
+      "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "bm90IGpzb24",
+      "signature": "whWGzmhM6KoXsCVeihnkztWBK5kVaXMdgg6ZMGhL-BZfRTNJO_McrKCjJfGBh83gYYo8s-Y0XFgX3HBoxiFgAA",
+      "expect": "passkey_bad_client_data"
+    },
+    {
+      "name": "client data tampered after signing",
+      "alg": "EdDSA",
+      "public_key": "spki:MCowBQYDK2VwAyEAQrf7r2GljSvyOaVqQqprBHWYMmC4fNUkSQH9W08d2_8",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "96bb79c22b479a60f143f74e3528024a0acbe7a79a5b75905c312162f941908a",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibHJ0NXdpdEhtbUR4UV9kT05TZ0NTZ3JMNTZlYVczV1FYREVoWXZsQmtJbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2UgfQ",
+      "signature": "whWGzmhM6KoXsCVeihnkztWBK5kVaXMdgg6ZMGhL-BZfRTNJO_McrKCjJfGBh83gYYo8s-Y0XFgX3HBoxiFgAA",
+      "expect": "passkey_bad_signature"
+    },
+    {
+      "name": "sign-in assertion over the grant digest",
+      "alg": "ES256",
+      "public_key": "spki:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEaKdmp_U3fBgQlNTjJvL25GVpIrvIQbXbwdroLRumwGXEFRcT85LeSSOZE-6LUQdzSR8gRzvETtRadJaDZL7pdw",
+      "rp_id": "aja.example.com",
+      "origins": [
+        "https://approve.aja.example.com"
+      ],
+      "target": "80ab839d23d3004feeedfe49dc4707cccb90539d510ffee798a5e1fa62fa2365",
+      "allow_backup_eligible": false,
+      "authenticator_data": "WTmjY6Ymhx6jefNOIZ0Th7MQsfNv6FkoxMdr98Y8lIIFAAAAAA",
+      "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidTdnazgxX0VlZ1VjRnlGY3duRGtiMDJtczZYMy11N1RsXzhqWmR1aWdoayIsIm9yaWdpbiI6Imh0dHBzOi8vYXBwcm92ZS5hamEuZXhhbXBsZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+      "signature": "MEUCIFcX_zvzbyKj_BOI91rVLgObXD3EizSNE-45TVS5S2iBAiEAgGhdBbGvYgDjS4ImRkkV6IWAQd-0gRuy6ea9cflpnNY",
+      "expect": "passkey_challenge_mismatch"
+    }
+  ],
+  "signin_challenge": {
+    "nonce": "6-AH056bWExz2WNfW6sSjx4bI9qq8ceK6li6GZqnXTw",
+    "challenge": "bbb824f35fc47a051c17215cc270e46f4da6b3a5f7faeed397ff2365dba28219"
+  }
+}

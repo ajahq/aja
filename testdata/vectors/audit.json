@@ -1,0 +1,29 @@
+{
+  "description": "Audit chain: each line is the canonical entry; prev of entry n is the digest of entry n-1; seq 1 has prev = 64 zeros. The checkpoint is signed by the issuer key.",
+  "entries": [
+    {
+      "line": "{\"data\":{\"action\":\"ssh.certificate\",\"decision\":\"allow\",\"grant\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"path\":\"ssh/hosts/web1/certificate\"},\"event\":\"request.prepared\",\"log\":\"issuer:infra\",\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"request_id\":\"req_01JABCDEFGHJKMNPQRSTVWXYZ0\",\"seq\":1,\"time\":1792000001,\"type\":\"aja.audit.v1\"}",
+      "digest": "abe040ed24b29c5578401aa803fa5ac37e7d263e8a3f2bd238f3653104109371"
+    },
+    {
+      "line": "{\"data\":{\"grant\":\"1111111111111111111111111111111111111111111111111111111111111111\"},\"event\":\"request.issuing\",\"log\":\"issuer:infra\",\"prev\":\"abe040ed24b29c5578401aa803fa5ac37e7d263e8a3f2bd238f3653104109371\",\"request_id\":\"req_01JABCDEFGHJKMNPQRSTVWXYZ0\",\"seq\":2,\"time\":1792000002,\"type\":\"aja.audit.v1\"}",
+      "digest": "4ec749507baf688cff5740167754cf32f0fbf00facd2982d4472f92d0a166e62"
+    },
+    {
+      "line": "{\"data\":{\"grant\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"issuance\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"not_after\":1792000960,\"status\":\"succeeded\"},\"event\":\"request.issued\",\"log\":\"issuer:infra\",\"prev\":\"4ec749507baf688cff5740167754cf32f0fbf00facd2982d4472f92d0a166e62\",\"request_id\":\"req_01JABCDEFGHJKMNPQRSTVWXYZ0\",\"seq\":3,\"time\":1792000003,\"type\":\"aja.audit.v1\"}",
+      "digest": "ff5636d41cf2adeb89ce4918c2817399772197a045db000f06e5336acc7d9c93"
+    }
+  ],
+  "checkpoint": {
+    "doc": {
+      "type": "aja.checkpoint.v1",
+      "log": "issuer:infra",
+      "seq": 3,
+      "head": "ff5636d41cf2adeb89ce4918c2817399772197a045db000f06e5336acc7d9c93",
+      "time": 1792000010
+    },
+    "digest": "647f99b442ef7538005f10ffb08caa531937677d6ee336b9f2db101667fa6761",
+    "signature": "5PdMS_6xL_iuRrpuAUVPPp7yWajO07YfMqBqgylHJaWipETTaUbx03vgb3kItdrScHghVBg9D0oi1In814bLAA",
+    "public_key": "ed25519:gcgP77pTLXc0hZ876GgyzsjL1EwoVJHv8C8Hqh6DxSE"
+  }
+}

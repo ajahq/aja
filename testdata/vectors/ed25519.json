@@ -1,0 +1,12 @@
+{
+  "description": "Ed25519 keys from 32-byte seeds; signature = Ed25519(seed, digest bytes). public_key uses the ed25519:<b64u> form.",
+  "cases": [
+    {
+      "seed_hex": "b350dd18c970c9d0bca6507aebc7eb9843be3b539d7a95f2d7d93e25b56b1862",
+      "public_key": "ed25519:irLhKw6yE0DBQdpRLwDOyiYMgAcdc_nYBPV6zcM28Gg",
+      "doc_canonical": "{\"label\":\"aja test agent assistant vm\",\"type\":\"aja.example.v1\"}",
+      "digest": "9c52a9a9ec89d117f32220fc2a537ba71a077faf90c509225844be8ad20d0f53",
+      "signature": "Vg5_QsQ1lQ7VsuI5X5RezWMybX-Lb-DdLRPDY7ezNBu0H8W5mhiXh1W82qI-luOq7a2ySOQ1giapoGB13CCoDg"
+    }
+  ]
+}

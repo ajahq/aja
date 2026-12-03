@@ -1,0 +1,7 @@
+image:
+  repository: registry.example.com/aja/aja-server
+ingress:
+  enabled: true
+  host: aja.example.com
+secrets:
+  existingSecret: aja-secrets

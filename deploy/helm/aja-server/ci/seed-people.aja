@@ -1,0 +1,13 @@
+roles {
+  owners = ["ci"]
+}
+
+team "ops" {
+  members = ["ci"]
+}
+
+governance {
+  rules_approvers   = ["ops"]
+  targets_approvers = ["ops"]
+  people_approvers  = ["ops"]
+}

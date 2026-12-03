@@ -1,0 +1,16 @@
+{
+  "listen": "0.0.0.0:8740",
+  "public_url": "http://localhost:8740",
+  "rp_id": "localhost",
+  "bootstrap_person": "owner",
+  "passkeys_file": "/var/lib/aja/passkeys.json",
+  "audit_file": "/var/lib/aja/audit.jsonl",
+  "state_file": "/var/lib/aja/state.json",
+  "policy": {
+    "approval_window_seconds": 600
+  },
+  "ntfy": {
+    "allowed_hosts": ["ntfy.sh"]
+  },
+  "secrets_dir": "/etc/aja-secrets"
+}

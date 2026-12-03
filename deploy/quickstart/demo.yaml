@@ -1,0 +1,17 @@
+# The demo namespace and one pod. The agent in the quick start asks to read
+# pods here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello
+  namespace: demo
+spec:
+  containers:
+    - name: hello
+      image: busybox:1.36.1
+      command: ["sleep", "86400"]

@@ -1,0 +1,55 @@
+# Policy for the visual check: an owner, an admin and a member, an SSH rule,
+# a Kubernetes rule and a deny rule, so every page has something to show.
+
+roles {
+  owners = ["gracie"]
+  admins = ["alice"]
+}
+
+group "ops" {
+  description = "Approves access to production"
+  members     = ["gracie", "alice"]
+}
+
+group "readers" {
+  description = "Can look, cannot approve"
+  members     = ["bob"]
+}
+
+settings {
+  policy_approvers = ["ops"]
+  policy_approvals = 1
+}
+
+rule "web-restarts" {
+  description = "Run echo commands on web1"
+  agents      = ["assistant", "builder"]
+  ssh {
+    hosts    = ["web1"]
+    logins   = ["deploy"]
+    commands = ["echo *"]
+  }
+  max_ttl   = "1h"
+  approvers = ["ops"]
+  approvals = 1
+}
+
+rule "lab-pods" {
+  description = "Look at pods in the lab namespace"
+  agents      = ["assistant", "label:ci"]
+  k8s {
+    cluster    = "lab"
+    namespaces = ["aja-lab"]
+    resources  = ["pods"]
+    verbs      = ["get", "list"]
+  }
+  max_ttl   = "1h"
+  approvers = ["ops"]
+}
+
+rule "never-root" {
+  decision = "deny"
+  ssh {
+    logins = ["root"]
+  }
+}

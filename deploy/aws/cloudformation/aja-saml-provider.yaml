@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The IAM SAML provider for the aja AWS connector. It holds only aja's public
+  SAML metadata (the signing certificate). aja has no AWS credentials.
+
+Parameters:
+  ProviderName:
+    Type: String
+    Default: aja
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,128}$"
+    Description: Name of the SAML provider. Use the same name in every account.
+  MetadataDocument:
+    Type: String
+    Description: aja's SAML metadata (the output of `aja aws saml-metadata`). Public data only.
+
+Resources:
+  Provider:
+    Type: AWS::IAM::SAMLProvider
+    Properties:
+      Name: !Ref ProviderName
+      SamlMetadataDocument: !Ref MetadataDocument
+
+Outputs:
+  ProviderArn:
+    Description: ARN of the SAML provider. Give it to aja-target-role as SamlProviderArn, and to aja as saml_provider_arn.
+    Value: !GetAtt Provider.Arn

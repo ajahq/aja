@@ -1,0 +1,34 @@
+# gitleaks configuration for the CI job `secrets` (docs/ci.md).
+# The default rules stay on. Everything below allowlists a known fake value.
+title = "aja gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake values in test fixtures, vectors and examples"
+# Each path is test data made up for the tests, not a credential.
+paths = [
+  # Each path is one file that holds made-up values today. The patterns are
+  # anchored to the repository root, so a new file next to them is scanned.
+  # Cross-language test vectors: fake WebAuthn ids and authenticator data.
+  '''^testdata/vectors/passkey\.json$''',
+  # The same vectors: fake ids, and the example AWS key ASIAEXAMPLEEXAMPLE01.
+  '''^testdata/vectors/documents\.json$''',
+  # Fake WebAuthn ids in the policy vectors.
+  '''^testdata/vectors/policy\.json$''',
+  # Fixture bundle with fake passkey ids.
+  '''^testdata/bundlec/vectors/10-identities\.hcl$''',
+  # The generator of the vectors (holds the same example AWS key).
+  '''^tools/vectors/gen\.py$''',
+]
+# Each regex matches the secret that a rule found, and only a fake one.
+regexes = [
+  # A made-up token hash (0123456789abcdef repeated), in a config test and in
+  # the in-app docs example.
+  '''^0123456789abcdef(0123456789abcdef)*$''',
+  # A made-up 12 character token fingerprint in a browser-script test.
+  '''^0123456789ab$''',
+  # base64 of the text "sealed-token-payload" in an operator test.
+  '''^c2VhbGVkLXRva2VuLXBheWxvYWQ=$''',
+]

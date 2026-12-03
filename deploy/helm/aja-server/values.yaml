@@ -1,0 +1,545 @@
+# Name overrides. An upgrade from 0.1 needs fullnameOverride: aja-server,
+# because Deployment selectors are immutable and 0.1 selected on
+# app.kubernetes.io/name only, without the instance label.
+nameOverride: ""
+fullnameOverride: ""
+
+# The image of the server. The tag defaults to the chart's appVersion.
+# The repository is the public image. Set it to use a mirror or your own
+# registry.
+image:
+  repository: ghcr.io/ajahq/aja-server
+  # The tag of the image. Empty means the chart's appVersion. Ignored when
+  # digest is set.
+  tag: ""
+  # The digest of the image (sha256:...). When set the image is
+  # repository@digest and the tag is ignored. Pin it in production: a tag can
+  # be moved, a digest cannot.
+  digest: ""
+  # The pull policy of the image.
+  pullPolicy: IfNotPresent
+
+# The init container (`aja copy-secrets`) copies the secret files into memory
+# with mode 0400. By default it is the aja-server image itself (the same
+# repository, tag or digest as image above: distroless, no shell, nothing
+# else to review or pull). Set repository only to use another image that has
+# an `aja` binary at /aja; its tag and digest are then the ones set here, and
+# the tag/digest of image are not inherited. Without repository, a tag or digest
+# set here overrides the one of image.
+initImage:
+  repository: ""
+  tag: ""
+  digest: ""
+  # The pull policy. Empty means image.pullPolicy.
+  pullPolicy: ""
+  # Resources of the init container (it copies a few small files and exits).
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      cpu: 100m
+      memory: 32Mi
+
+# Extra annotations for the pod.
+podAnnotations: {}
+
+# Extra labels for the pod (not the selector).
+podLabels: {}
+
+# Resources of the server container. Limits stop a request flood or a state
+# blow-up from taking the node's memory. Raise them for a large deployment.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# The nodeSelector of the pod.
+nodeSelector: {}
+
+# The tolerations of the pod.
+tolerations: []
+
+# The affinity of the pod.
+affinity: {}
+
+# The priorityClassName of the pod.
+priorityClassName: ""
+
+# The pod-level security context: the pod runs as an unprivileged user.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# The security context of the container.
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+# Extra environment variables for the container (name/value pairs).
+extraEnv: []
+
+# Extra volumes for the pod.
+extraVolumes: []
+
+# Extra volume mounts for the container.
+extraVolumeMounts: []
+
+# The probe timings (duration strings). The readiness probe is HTTP GET
+# /readyz and the liveness probe is HTTP GET /healthz, on the container port.
+probes:
+  readiness:
+    # The initial delay before the first readiness probe.
+    initialDelaySeconds: 2
+    # The interval between readiness probes.
+    periodSeconds: 10
+    # The timeout of a readiness probe.
+    timeoutSeconds: 3
+  liveness:
+    # The initial delay before the first liveness probe.
+    initialDelaySeconds: 5
+    # The interval between liveness probes.
+    periodSeconds: 30
+    # The timeout of a liveness probe.
+    timeoutSeconds: 3
+
+# The port the container listens on.
+containerPort: 8740
+
+# The Service in front of the server.
+service:
+  # The type of the Service.
+  type: ClusterIP
+  # The port the Service exposes.
+  port: 80
+  # The annotations of the Service.
+  annotations: {}
+
+# The Ingress that routes to the server.
+ingress:
+  # Create an Ingress at all.
+  enabled: false
+  # The name of the ingress class. Empty means the cluster default class.
+  className: ""
+  # The annotations of the Ingress. cert-manager issuers and external-dns
+  # hints go here.
+  annotations: {}
+  # The host the server is reached on. It must match public_url and rp_id
+  # of the server configuration.
+  host: ""
+  # TLS for the Ingress, via a secret created out of band.
+  tls:
+    # Add a tls block to the Ingress.
+    enabled: false
+    # The name of the TLS secret. Empty means <fullname>-tls.
+    secretName: ""
+  # Extra tls blocks of the Ingress (lists of {hosts, secretName}).
+  extraTls: []
+  # Extra hosts of the Ingress (beyond host, same backend).
+  extraHosts: []
+
+# An alternative to the Ingress for clusters that use the Gateway API; it is
+# independent of the Ingress and the two may both be enabled.
+gateway:
+  # Create an HTTPRoute at all.
+  enabled: false
+  # The parentRefs of the HTTPRoute (a list, e.g. one entry
+  # {name: shared-gw, namespace: gateway-system, sectionName: https});
+  # required when enabled.
+  parentRefs: []
+  # The hostnames of the route. Empty means [ingress.host].
+  hostnames: []
+  # The annotations of the HTTPRoute.
+  annotations: {}
+  # The extra labels of the HTTPRoute.
+  labels: {}
+
+# A NetworkPolicy for the server pod. Off by default. Ingress: it limits who
+# may connect to the port of the server. The server believes X-Forwarded-For only
+# from trusted_proxies, so with the policy on, only the proxy (the Gateway or
+# Ingress pods) should reach it. Agents that run in the cluster and call the
+# server directly are blocked too: they must use the public URL, which goes
+# through the Gateway. Egress (networkPolicy.egress below) is default-deny when
+# the policy is on. The backup job reads the state volume and makes no network
+# call, so it needs no entry. The kubelet probes are not blocked by the common
+# CNIs.
+networkPolicy:
+  enabled: false
+  # The sources that may connect (a list of NetworkPolicyPeer). The default is
+  # the proxy pods of Envoy Gateway. Replace it for another Gateway or Ingress
+  # controller.
+  allowFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: envoy-gateway-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/component: proxy
+  # More sources, added to allowFrom (a monitoring pod, a debug pod).
+  extraFrom: []
+  # Egress: what the server pod may connect TO. With networkPolicy.enabled
+  # this is on, and everything not listed here is denied: code execution in
+  # the pod then reaches only these destinations. Allowed: DNS, the API
+  # server(s), and the destinations of `extra`. Needs a CNI that enforces
+  # egress rules.
+  egress:
+    # Limit egress at all (when networkPolicy.enabled). False renders an
+    # Ingress-only policy, as before 0.4.7.
+    enabled: true
+    # Escape hatch: allow every destination (the egress rule is empty). It
+    # replaces the list below and the `fail` of an empty list. Use it only
+    # while you work out the list.
+    allowAll: false
+    # The namespace of the cluster DNS (pods with the label k8s-app=kube-dns
+    # in it, TCP and UDP 53).
+    dnsNamespace: kube-system
+    # The addresses of the Kubernetes API server, as the node sees it: the
+    # kubernetes Service IP (10.43.0.1/32) and the API server endpoints
+    # (`kubectl get endpoints kubernetes`), each as a CIDR. Needed for the
+    # operator or direct Kubernetes connector (required when
+    # rbac.k8sConnector.enabled). Empty: no API server rule.
+    apiServerCIDRs: []
+    # The TCP ports of the API server.
+    apiServerPorts: [443, 6443]
+    # Every other destination the server needs, one entry each:
+    #   - name: sso                (a label, shown as a comment)
+    #     cidr: 192.0.2.5/32    (required; a host is x.x.x.x/32)
+    #     except: []               (optional CIDRs inside cidr to deny)
+    #     ports: [443]             (required, TCP ports)
+    # Do NOT list SSH hosts: aja never connects to them (it signs
+    # certificates; the agent connects). What to list: the OIDC issuer
+    # (443), the ntfy server (443), the webhook receiver (443), slack.com
+    # (443, for the Slack app and Slack webhooks; its addresses change, so the
+    # cidr is a wide range with the private ranges in `except`), the AWS STS
+    # endpoint of aws.region (443; the endpoint has many addresses, so the
+    # cidr is often a wide range such as 0.0.0.0/0 with the private ranges in
+    # `except`), a Kubernetes cluster other than this one. The operator is
+    # reached through the API server only (apiServerCIDRs), not here. When
+    # oidc, webhooks, ntfy, an AWS connector, clusters or a Targets text are
+    # configured and this list is empty, the render fails (unless allowAll).
+    extra: []
+
+# The /metrics endpoint (Prometheus text format). It is off, and it is never
+# public: when it is on, you must set allowFrom, tokenKey or both, and the
+# server then checks every control that is set. See docs/web-ui-and-deploy.md.
+metrics:
+  # Turn /metrics on. Off answers 404.
+  enabled: false
+  # The CIDRs (or single IPs) that may scrape. The server checks the TCP peer
+  # address only (X-Forwarded-For and config.trusted_proxies are ignored), so
+  # use the IP of the Prometheus pod or the pod CIDR of its namespace.
+  allowFrom: []
+  # A key of the server Secret that holds a bearer token. The scraper must
+  # send "Authorization: Bearer <token>". The chart copies it to
+  # /etc/aja-secrets/<key> like the other secrets (mode 0400).
+  tokenKey: ""
+  # Extra NetworkPolicy sources (NetworkPolicyPeer list) that may reach the
+  # port of the server for scraping. Used only when networkPolicy.enabled and
+  # metrics.enabled are both true.
+  scrapeFrom: []
+  # A ServiceMonitor for the Prometheus Operator. Needs the CRD.
+  serviceMonitor:
+    # Make the ServiceMonitor.
+    enabled: false
+    # The scrape interval (a duration string).
+    interval: 30s
+    # Extra labels, for a Prometheus that selects monitors by label.
+    labels: {}
+
+# The state volume of the server.
+persistence:
+  # Use a PersistentVolumeClaim. False means an emptyDir instead, and the
+  # state is lost when the pod moves or the cluster restarts (NOTES warns
+  # about it).
+  enabled: true
+  # The name of an existing PersistentVolumeClaim. When set, no PVC is
+  # created and this claim is used.
+  existingClaim: ""
+  # The storage class of the state volume. Empty means the cluster default;
+  # "-" means the cluster's explicit default (storageClassName: "").
+  storageClass: ""
+  # The size of the state volume.
+  size: 1Gi
+  # The access modes of the state volume.
+  accessModes:
+    - ReadWriteOnce
+  # The annotations of the state volume.
+  annotations: {}
+
+# The pull secrets of the private registry, if it needs one: a list of the
+# names of the Secrets in the release namespace.
+imagePullSecrets: []
+
+# The ServiceAccount the server runs as.
+serviceAccount:
+  # Create the ServiceAccount.
+  create: true
+  # The name of the ServiceAccount. Empty means the chart's fullname.
+  name: ""
+  # Extra annotations for the ServiceAccount: workload identity and IRSA
+  # go here.
+  annotations: {}
+
+# The RBAC of the pod's Kubernetes connector. The projected-token setup of
+# the Deployment is always present; the binding is optional.
+rbac:
+  k8sConnector:
+    # Bind the ServiceAccount to a ClusterRole.
+    enabled: false
+    # The name of the ClusterRole to bind (for example the client role of
+    # the operator this server talks to). Leave it empty when the chart
+    # makes the role (createClusterRole).
+    clusterRole: ""
+    # Make the issuer ClusterRole of direct mode, and bind it. Off by default:
+    # you may make the role yourself and name it in clusterRole. Set one of
+    # the two, not both. The role holds only the issuing rights (service
+    # accounts and their tokens, roles and role bindings) and the rules in
+    # grantableRules. It is named <release>-issuer. It never holds escalate,
+    # bind, impersonate or "*".
+    createClusterRole: false
+    # What aja may grant, as ClusterRole rules (apiGroups, resources, verbs,
+    # optional resourceNames). Kubernetes lets a role hold only what its maker
+    # holds, so aja can grant a right only when it is listed here. Empty: aja
+    # can grant nothing yet. The render fails when a rule has "*", escalate,
+    # bind or impersonate. Example:
+    #   grantableRules:
+    #     - apiGroups: [""]
+    #       resources: [pods, pods/log]
+    #       verbs: [get, list]
+    grantableRules: []
+
+# The server's secrets. Exactly one of the three options is in use: a
+# Secret created out of band, an ExternalSecret, or a Secret rendered by the
+# chart for testing.
+secrets:
+  # The name of a Secret the user created. Expected keys: slack_url,
+  # slack_bot_token (the Slack app bot token) and oidc_secret (optional), and
+  # ca_key (optional: the SSH CA private key).
+  # The chart uses ca_key only when you list it in secrets.keys below.
+  existingSecret: ""
+  # The keys that the Secret holds and that aja must use: ca_key and
+  # ca_key_next. ca_key_next is the next SSH CA key of a rotation: listing it
+  # sets ca_next_key_file (/etc/aja-secrets/ca_key_next), and it needs ca_key
+  # too. The chart sets ca_key_file (/etc/aja-secrets/ca_key) only when
+  # ca_key is listed. A listed key that the Secret lacks stops aja at start
+  # (it does not make a new key). With no listed key, aja makes its own SSH CA
+  # key in keys/ssh_ca on the state volume on the first start; the volume and
+  # its backups then hold that key. The public key is at /ca.pub.
+  # The SAML files do not go here: aws.saml.existingSecret sets them.
+  keys: []
+  # Sync the Secret from an external store with the External Secrets
+  # Operator.
+  externalSecret:
+    # Create an ExternalSecret at all.
+    enabled: false
+    # The name of the secret store.
+    secretStoreRef:
+      name: ""
+      # The kind of the secret store.
+      kind: SecretStore
+    # The key of the secret in the store.
+    remoteKey: ""
+    # The keys of the Secret, one per key of the store's secret.
+    properties: [ca_key, slack_url, oidc_secret]
+    # The refresh interval of the ExternalSecret (a duration string).
+    refreshInterval: 1h
+  # Create the Secret from these values. For TESTING ONLY: the values are
+  # stored in the values file, not in a secret store.
+  create:
+    # Create the Secret at all.
+    enabled: false
+    # The name of the Secret. Empty means the chart's fullname.
+    name: ""
+    # The SSH CA private key (optional; empty: aja makes its own).
+    caKey: ""
+    # The outgoing webhook URL (optional).
+    slackURL: ""
+    # The Slack app bot token (optional; key slack_bot_token). Use it with
+    # config.slack.bot_token_file: /etc/aja-secrets/slack_bot_token.
+    slackBotToken: ""
+    # The OIDC client secret (optional).
+    oidcSecret: ""
+
+# The image pull secret synced from an external store, for registries that
+# need one.
+imagePullSecret:
+  externalSecret:
+    # Create the pull Secret via an ExternalSecret at all.
+    enabled: false
+    # The name of the Secret in the release namespace.
+    name: docker-pull-secret
+    # The name of the secret store.
+    secretStoreRef:
+      name: ""
+      # The kind of the secret store.
+      kind: SecretStore
+    # The key of the pull secret in the store.
+    remoteKey: ""
+    # The registry the pull secret is for.
+    registry: ""
+
+# The nightly backup of the state volume (a CronJob that writes tar.gz
+# archives to a second volume). It needs persistence.enabled; with an
+# emptyDir state volume there is nothing to back up and no job is rendered.
+# A backup on node-local storage is lost with its node: point
+# backup.persistence at storage that outlives the node.
+backup:
+  # Create the backup CronJob at all.
+  enabled: true
+  # The cron schedule of the backup.
+  schedule: "17 2 * * *"
+  # How many archives are kept on the backups volume.
+  keep: 14
+  # The longest time in seconds that one backup Job may run. After this the
+  # Job fails, so a run that cannot start (for example a Pending pod) does
+  # not block the later runs (concurrencyPolicy is Forbid).
+  activeDeadlineSeconds: 3600
+  # How late in seconds a run may start after its scheduled time. A run that
+  # misses this window is skipped and counted as missed.
+  startingDeadlineSeconds: 300
+  # The image that makes the archive.
+  # It needs sh, tar and ls, so it is busybox (the aja image has no shell).
+  image:
+    repository: busybox
+    tag: "1.36.1"
+    # A digest (sha256:...) pins the image; the tag is then ignored.
+    digest: ""
+    pullPolicy: IfNotPresent
+  # Resources of the backup container.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  # The backups volume. The backup pod must run on the node of the
+  # aja-server pod (a required podAffinity), because the state volume is
+  # usually ReadWriteOnce. So this volume must be reachable from whichever
+  # node runs aja-server: use network storage, not a node-local class such
+  # as local-path or hostPath. With node-local storage the volume is bound to
+  # one node; when the server pod runs on another node the backup pod stays
+  # Pending.
+  persistence:
+    # Use a PersistentVolumeClaim for the archives. False means an emptyDir
+    # and the archives are lost with the pod (NOTES warns about it).
+    enabled: true
+    # The name of an existing PersistentVolumeClaim. When set, no PVC is
+    # created and this claim is used.
+    existingClaim: ""
+    # The storage class of the backups volume. Empty means the cluster
+    # default; "-" means storageClassName: "".
+    storageClass: ""
+    # The size of the backups volume.
+    size: 1Gi
+    # The access modes of the backups volume.
+    accessModes:
+      - ReadWriteOnce
+
+# The AWS connector (aja is a SAML identity provider for AWS: it signs an
+# assertion and calls sts:AssumeRoleWithSAML, and holds no AWS credentials).
+# Off by default. The keys below are the keys of the server's `aws`
+# configuration section; the chart writes them into config.json and owns the
+# saml file paths. Do not also set config.aws.
+aws:
+  # Turn the connector on. Needs region, accounts and the SAML key Secret.
+  enabled: false
+  # The STS region, for example eu-west-2.
+  region: ""
+  # Optional: an https STS endpoint override (tests, other partitions).
+  endpoint: ""
+  # Optional: the connector's TTL ceiling (15m to 12h). Empty means 1h.
+  max_ttl: ""
+  # Optional: CIDRs added as an aws:SourceIp condition to every session policy.
+  source_ip: []
+  # The accounts and roles moved in 0.4: write aws_account blocks in the
+  # Targets text (policy.targets). Setting accounts here fails the render.
+  accounts: {}
+  # aja's SAML identity.
+  saml:
+    # Optional. Empty: aja makes its own SAML key and certificate on the first
+    # start (keys/saml_key, keys/saml_cert on the state volume), and the
+    # chart sets no SAML file path. With a name, the chart sets both paths,
+    # and aja does not start if the Secret lacks a file.
+    # The name of a Secret you created with the keys saml_key (the PEM RSA
+    # private key) and saml_cert (the PEM certificate). `aja aws saml-keygen`
+    # makes both files. The chart copies them to /etc/aja-secrets/saml_key
+    # and saml_cert with mode 0400 at pod start, so a changed Secret needs a
+    # pod restart.
+    existingSecret: ""
+    # Optional: the SAML entity id (the assertion issuer). Empty means
+    # public_url + "/aws/saml".
+    entity_id: ""
+
+# The server configuration. The chart owns every in-container path (the
+# state files under /var/lib/aja and the secret files under
+# /etc/aja-secrets) and merges them over these values; the user never writes
+# a path. The rest is written here, copied verbatim into the ConfigMap as
+# config.json and extended with public_url and rp_id derived from
+# ingress.host. Common keys:
+#   listen: the listen address of the server (0.0.0.0:8740 in the pod)
+#   public_url: the origin of the approval page (default: https://<host>)
+#   rp_id: the WebAuthn relying party id (default: <host>)
+#   log_format: the format of the server log on stderr, json (default) or text
+#   trusted_proxies: the CIDRs of proxies whose X-Forwarded-For is trusted
+#   ntfy: {allowed_hosts} the ntfy servers a person may use for their own
+#     push notifications (each person sets their own topic on their profile page)
+#   oidc: {issuer, client_id, subjects} of the company sign-in
+#   slack: {bot_token_file} the Slack app (set it to
+#     /etc/aja-secrets/slack_bot_token, a key of the Secret). Egress: allow
+#     slack.com on TCP 443 in networkPolicy.egress.extra.
+#   webhooks: the outgoing webhooks (the URL may be secret, via
+#     url_file: /etc/aja-secrets/slack_url)
+#   policy: {approval_window_seconds, agent_inactive_days, ...} the request
+#     limits. max_ttl_seconds and k8s_max_ttl_seconds moved to the Targets text.
+# Do not write agents, hosts, clusters, aws.accounts, policy.max_ttl_seconds,
+# policy.k8s_max_ttl_seconds or oidc.subjects here: they moved in 0.4 (the
+# agents enroll, the rest is in the three texts). Upgrading from 0.3: leave
+# them in the values for the FIRST start of 0.4 only; aja moves them into the
+# three texts, then refuses a config that still has them. Remove them from the
+# values before the next change. The secrets directory is /etc/aja-secrets. With
+# rbac.k8sConnector.enabled the chart projects the pod token and the cluster CA
+# in /etc/aja-secrets/targets (kube-token, kube-ca.crt), and the migration maps
+# the 0.3 in-cluster paths (/etc/kube-ca/ca.crt, the service account token)
+# to them.
+#
+#   config:
+#     listen: 0.0.0.0:8740
+#     trusted_proxies:
+#       - 10.0.0.0/8
+config: {}
+
+# The three texts of a fresh install. Optional. aja copies them into its
+# state directory at its first start, and ONLY when the state has no texts
+# yet (a new install; an upgrade from 0.3 migrates its old files instead).
+# After that the texts in the state are the only copy: a change here does
+# nothing. Set all three, or none. They are the People, Targets and Rules
+# texts (examples/people.aja, targets.aja and rules.aja in the repository).
+# A cluster names its secret files as plain file names in the targets
+# directory, /etc/aja-secrets/targets (see rbac.k8sConnector and targetSecrets):
+#   ca_file = "kube-ca.crt"
+#   token_file = "kube-token"
+policy:
+  people: ""
+  targets: ""
+  rules: ""
+
+# The name of a Secret (created out of band) whose keys become files in
+# /etc/aja-secrets/targets: the CA file and the token file of the clusters of
+# the Targets text, for example kind-ca.crt and kind-token. A target names such
+# a file by its key. Nothing else is reachable by a name: the keys of aja are in
+# /etc/aja-secrets, outside this directory. Optional.
+targetSecrets: ""

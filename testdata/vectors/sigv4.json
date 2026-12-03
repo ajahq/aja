@@ -1,0 +1,126 @@
+{
+  "description": "AWS Signature Version 4. The first case is AWS's published example (signature 5d672d79...); the others sign an STS AssumeRole request as the aws connector does.",
+  "uri_encoding": [
+    {
+      "input": "AssumeRole",
+      "encoded": "AssumeRole"
+    },
+    {
+      "input": "a b",
+      "encoded": "a%20b"
+    },
+    {
+      "input": "a+b",
+      "encoded": "a%2Bb"
+    },
+    {
+      "input": "arn:aws:iam::1:role/x",
+      "encoded": "arn%3Aaws%3Aiam%3A%3A1%3Arole%2Fx"
+    },
+    {
+      "input": "~-_.",
+      "encoded": "~-_."
+    },
+    {
+      "input": "café",
+      "encoded": "caf%C3%A9"
+    },
+    {
+      "input": "{\"Version\":\"2012-10-17\"}",
+      "encoded": "%7B%22Version%22%3A%222012-10-17%22%7D"
+    }
+  ],
+  "cases": [
+    {
+      "name": "AWS documentation example (IAM ListUsers)",
+      "method": "GET",
+      "host": "iam.amazonaws.com",
+      "path": "/",
+      "query": "Action=ListUsers&Version=2010-05-08",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded; charset=utf-8",
+        "host": "iam.amazonaws.com",
+        "x-amz-date": "20150830T123600Z"
+      },
+      "body": "",
+      "region": "us-east-1",
+      "service": "iam",
+      "access_key_id": "AKIDEXAMPLE",
+      "secret_access_key": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+      "canonical_request": "GET\n/\nAction=ListUsers&Version=2010-05-08\ncontent-type:application/x-www-form-urlencoded; charset=utf-8\nhost:iam.amazonaws.com\nx-amz-date:20150830T123600Z\n\ncontent-type;host;x-amz-date\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "string_to_sign": "AWS4-HMAC-SHA256\n20150830T123600Z\n20150830/us-east-1/iam/aws4_request\nf536975d06c0309214f805bb90ccff089219ecd68b2577efef23edd43b7e1a59",
+      "signature": "5d672d79c15b13162d9279b0855cfba6789a8edb4c82c400e06b5924a6f2b5d7",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/iam/aws4_request, SignedHeaders=content-type;host;x-amz-date, Signature=5d672d79c15b13162d9279b0855cfba6789a8edb4c82c400e06b5924a6f2b5d7"
+    },
+    {
+      "name": "STS AssumeRole",
+      "method": "POST",
+      "host": "sts.eu-west-2.amazonaws.com",
+      "path": "/",
+      "query": "",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded; charset=utf-8",
+        "host": "sts.eu-west-2.amazonaws.com",
+        "x-amz-date": "20261014T175140Z"
+      },
+      "body": "Action=AssumeRole&DurationSeconds=900&Policy=%7B%22Version%22%3A%222012-10-17%22%2C%22Statement%22%3A%5B%7B%22Effect%22%3A%22Allow%22%2C%22Action%22%3A%5B%22s3%3APutObject%22%5D%2C%22Resource%22%3A%5B%22arn%3Aaws%3As3%3A%3A%3Aexample-bucket%2Freleases%2F%2A%22%5D%2C%22Condition%22%3A%7B%22IpAddress%22%3A%7B%22aws%3ASourceIp%22%3A%5B%22203.0.113.4%2F32%22%5D%7D%7D%7D%5D%7D&RoleArn=arn%3Aaws%3Aiam%3A%3A123456789012%3Arole%2Faja-deploy&RoleSessionName=req_01JABCDEFGHJKMNPQRSTVWXYZ2&SourceIdentity=assistant&Tags.member.1.Key=aja-request-id&Tags.member.1.Value=req_01JABCDEFGHJKMNPQRSTVWXYZ2&Tags.member.2.Key=aja-requester&Tags.member.2.Value=assistant&Version=2011-06-15",
+      "region": "eu-west-2",
+      "service": "sts",
+      "access_key_id": "AKIDEXAMPLE",
+      "secret_access_key": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+      "canonical_request": "POST\n/\n\ncontent-type:application/x-www-form-urlencoded; charset=utf-8\nhost:sts.eu-west-2.amazonaws.com\nx-amz-date:20261014T175140Z\n\ncontent-type;host;x-amz-date\ncfebbec75bd23a62a30cfabcbbd507b606f03e82188271700de3de4fb7325d5c",
+      "string_to_sign": "AWS4-HMAC-SHA256\n20261014T175140Z\n20261014/eu-west-2/sts/aws4_request\nb8e81690b6d5179a6cd3c1ab3b57b441a40c5a5876d9d3e15a90fa6931f31508",
+      "signature": "8b6bd1938c0254f6d28d513a406c5419fa2b0eda59cacb5226c9271fa0c2fe2c",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261014/eu-west-2/sts/aws4_request, SignedHeaders=content-type;host;x-amz-date, Signature=8b6bd1938c0254f6d28d513a406c5419fa2b0eda59cacb5226c9271fa0c2fe2c"
+    },
+    {
+      "name": "STS AssumeRole with session-token base credentials",
+      "method": "POST",
+      "host": "sts.eu-west-2.amazonaws.com",
+      "path": "/",
+      "query": "",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded; charset=utf-8",
+        "host": "sts.eu-west-2.amazonaws.com",
+        "x-amz-date": "20261014T175140Z",
+        "x-amz-security-token": "example-session-token"
+      },
+      "body": "Action=AssumeRole&DurationSeconds=900&Policy=%7B%22Version%22%3A%222012-10-17%22%2C%22Statement%22%3A%5B%7B%22Effect%22%3A%22Allow%22%2C%22Action%22%3A%5B%22s3%3APutObject%22%5D%2C%22Resource%22%3A%5B%22arn%3Aaws%3As3%3A%3A%3Aexample-bucket%2Freleases%2F%2A%22%5D%2C%22Condition%22%3A%7B%22IpAddress%22%3A%7B%22aws%3ASourceIp%22%3A%5B%22203.0.113.4%2F32%22%5D%7D%7D%7D%5D%7D&RoleArn=arn%3Aaws%3Aiam%3A%3A123456789012%3Arole%2Faja-deploy&RoleSessionName=req_01JABCDEFGHJKMNPQRSTVWXYZ2&SourceIdentity=assistant&Tags.member.1.Key=aja-request-id&Tags.member.1.Value=req_01JABCDEFGHJKMNPQRSTVWXYZ2&Tags.member.2.Key=aja-requester&Tags.member.2.Value=assistant&Version=2011-06-15",
+      "region": "eu-west-2",
+      "service": "sts",
+      "access_key_id": "AKIDEXAMPLE",
+      "secret_access_key": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+      "canonical_request": "POST\n/\n\ncontent-type:application/x-www-form-urlencoded; charset=utf-8\nhost:sts.eu-west-2.amazonaws.com\nx-amz-date:20261014T175140Z\nx-amz-security-token:example-session-token\n\ncontent-type;host;x-amz-date;x-amz-security-token\ncfebbec75bd23a62a30cfabcbbd507b606f03e82188271700de3de4fb7325d5c",
+      "string_to_sign": "AWS4-HMAC-SHA256\n20261014T175140Z\n20261014/eu-west-2/sts/aws4_request\nbee4b9814c5ec859e37c40413a4d6b6b9fc5124692d29cb60241c819c5908eaf",
+      "signature": "2488295cf0447d9c5800daf049702f1a90bdf66eaa5fbee497a465c99e6faba7",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261014/eu-west-2/sts/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-security-token, Signature=2488295cf0447d9c5800daf049702f1a90bdf66eaa5fbee497a465c99e6faba7"
+    }
+  ],
+  "session_policies": [
+    {
+      "actions": [
+        "s3:PutObject"
+      ],
+      "resources": [
+        "arn:aws:s3:::example-bucket/releases/*"
+      ],
+      "source_ip": [
+        "203.0.113.4/32"
+      ],
+      "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:PutObject\"],\"Resource\":[\"arn:aws:s3:::example-bucket/releases/*\"],\"Condition\":{\"IpAddress\":{\"aws:SourceIp\":[\"203.0.113.4/32\"]}}}]}"
+    },
+    {
+      "actions": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:GetObject"
+      ],
+      "resources": [
+        "arn:aws:s3:::example-bucket/*",
+        "arn:aws:s3:::example-bucket"
+      ],
+      "source_ip": [],
+      "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:ListBucket\"],\"Resource\":[\"arn:aws:s3:::example-bucket\",\"arn:aws:s3:::example-bucket/*\"]}]}"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+group "admins" {
+  description = "Can change the policy and approve anything"
+  members     = ["gracie"]
+}
+
+group "ops" {
+  members = ["gracie", "alice"]
+}
+
+settings {
+  policy_approvers = ["admins"]
+}
+
+rule "web-restarts" {
+  description = "Restart services on the web hosts"
+  agents      = ["assistant"]
+  ssh {
+    hosts    = ["web*"]
+    logins   = ["deploy"]
+    commands = ["sudo systemctl restart *", "sudo systemctl status *"]
+  }
+  max_ttl     = "30m"
+  approvers   = ["ops"]
+}
+
+rule "lab-pods" {
+  agents    = ["assistant"]
+  k8s {
+    cluster    = "prod"
+    namespaces = ["aja-lab"]
+    resources  = ["pods"]
+    verbs      = ["get", "list", "delete"]
+  }
+  max_ttl   = "15m"
+  approvers = ["ops"]
+}
+
+rule "never-root" {
+  decision = "deny"
+  ssh {
+    logins = ["root"]
+  }
+}

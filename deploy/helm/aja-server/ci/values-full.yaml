@@ -1,0 +1,97 @@
+image:
+  repository: registry.example.com/aja/aja-server
+  tag: "0.1.1"
+  pullPolicy: Always
+imagePullSecrets:
+  - name: registry-pull
+podAnnotations:
+  example.com/note: full
+podLabels:
+  example.com/tier: approval
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+nodeSelector:
+  kubernetes.io/os: linux
+service:
+  type: ClusterIP
+  port: 8080
+  annotations:
+    example.com/svc: "true"
+ingress:
+  enabled: true
+  className: example-class
+  host: aja.example.com
+  annotations:
+    cert-manager.io/cluster-issuer: example-issuer
+    example.com/hint: "true"
+  tls:
+    enabled: true
+    secretName: aja-example-tls
+gateway:
+  enabled: true
+  parentRefs:
+    - name: shared-gw
+      namespace: gateway-system
+      sectionName: https
+persistence:
+  enabled: true
+  existingClaim: aja-state
+serviceAccount:
+  create: true
+  annotations:
+    example.com/identity: aja
+rbac:
+  k8sConnector:
+    enabled: true
+    clusterRole: example-client-role
+secrets:
+  keys: [ca_key]
+  externalSecret:
+    enabled: true
+    secretStoreRef:
+      name: example-store
+      kind: ClusterSecretStore
+    remoteKey: aja/server
+imagePullSecret:
+  externalSecret:
+    enabled: true
+    name: registry-pull
+    secretStoreRef:
+      name: example-store
+      kind: ClusterSecretStore
+    remoteKey: aja/pull
+    registry: registry.example.com
+backup:
+  enabled: true
+  schedule: "0 3 * * *"
+  keep: 7
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+  persistence:
+    enabled: true
+    storageClass: example-class
+    size: 2Gi
+config:
+  listen: 0.0.0.0:8740
+  log_format: text
+  trusted_proxies:
+    - 10.0.0.0/8
+metrics:
+  enabled: true
+  allowFrom: ["10.42.0.0/16"]
+  tokenKey: metrics_token
+  scrapeFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: prometheus
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus

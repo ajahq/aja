@@ -1,0 +1,18 @@
+{
+  "description": "digest = SHA-256(\"aja-v1\" || 0x00 || canonical). doc is given as canonical text.",
+  "domain_prefix_hex": "616a612d763100",
+  "cases": [
+    {
+      "canonical": "{}",
+      "digest": "025415e46afd761b7dedd5862fa7683e06fe145438523cf45d023eb40771f7c9"
+    },
+    {
+      "canonical": "{\"n\":1,\"type\":\"aja.example.v1\"}",
+      "digest": "408923cd1551e0b62c23fddce11fd39007222825b69519bfae71ca6c4eaae2e4"
+    },
+    {
+      "canonical": "{\"list\":[\"b\",\"a\"],\"text\":\"café\",\"type\":\"aja.example.v1\"}",
+      "digest": "ecb1f1ae0d1d06a8b8d9e1fa17a29b67d99e8e7c4fe68abaf692fc7bca0dec59"
+    }
+  ]
+}

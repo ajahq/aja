@@ -1,0 +1,18 @@
+limits {
+  ssh_max_ttl = "1h"
+  k8s_max_ttl = "1h"
+}
+
+# The cluster the test runs in. The two files are the ones the chart projects
+# into /etc/aja-secrets/targets (rbac.k8sConnector.enabled).
+cluster "self" {
+  api                = "https://kubernetes.default.svc"
+  ca_file            = "kube-ca.crt"
+  token_file         = "kube-token"
+  identity_namespace = "aja-identities"
+  namespace "default" {
+    resource "pods" {
+      verbs = ["get", "list"]
+    }
+  }
+}

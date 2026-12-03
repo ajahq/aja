@@ -1,0 +1,28 @@
+{
+  "listen": "127.0.0.1:8899",
+  "public_url": "http://localhost:8899",
+  "rp_id": "localhost",
+  "ca_key_file": "@RUN@/ca_key",
+  "passkeys_file": "@RUN@/passkeys.json",
+  "audit_file": "@RUN@/audit.jsonl",
+  "state_file": "@RUN@/state.json",
+  "policy_file": "@RUN@/policy.aja",
+  "policy_history_dir": "@RUN@/policy-history",
+  "bootstrap_person": "gracie",
+  "site_webhook_allowed_hosts": ["127.0.0.1"],
+  "agents": {
+    "assistant": { "token_sha256": "@ASSISTANT_TOKEN_SHA256@" }
+  },
+  "hosts": {
+    "web1": {
+      "address": "192.0.2.10:22",
+      "host_keys": ["@HOST_KEY@"],
+      "logins": ["deploy", "readonly"]
+    }
+  },
+  "policy": {
+    "max_ttl_seconds": 3600,
+    "approval_window_seconds": 600,
+    "k8s_max_ttl_seconds": 3600
+  }
+}

@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  One target role for the aja AWS connector. It trusts only aja's SAML
+  provider, and only for assertions that carry a source identity and the
+  aja-request and aja-agent principal tags.
+
+Parameters:
+  RoleName:
+    Type: String
+    Description: Name of the role.
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,64}$"
+  SamlProviderArn:
+    Type: String
+    Description: ARN of aja's SAML provider in this account (the ProviderArn output of aja-saml-provider). Only this provider may be used to assume the role.
+  SourceCidrs:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: >-
+      Optional CIDR blocks of aja's egress addresses. When set, the trust policy
+      also needs aws:SourceIp in this list, so an assertion made with a stolen
+      signing key is refused from other addresses. Empty adds no condition.
+  MaxSessionDuration:
+    Type: Number
+    Default: 3600
+    MinValue: 3600
+    MaxValue: 43200
+    Description: >-
+      The role's maximum session duration in seconds. AssumeRoleWithSAML
+      allows a session up to this value; aja's max_ttl must not be higher.
+  ManagedPolicyArns:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Managed policies attached to the role (the permission ceiling in AWS). Optional.
+  PolicyActions:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Actions of an inline Allow statement (also the suggested aja allowed_actions). Optional.
+  PolicyResources:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Resources of the inline Allow statement (also the suggested aja allowed_resources). Optional.
+
+Conditions:
+  HasManagedPolicies: !Not [!Equals [!Join ["", !Ref ManagedPolicyArns], ""]]
+  HasSourceCidrs: !Not [!Equals [!Join ["", !Ref SourceCidrs], ""]]
+  HasInlinePolicy: !Not [!Equals [!Join ["", !Ref PolicyActions], ""]]
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: Assumed by aja for one approved job
+      MaxSessionDuration: !Ref MaxSessionDuration
+      ManagedPolicyArns: !If [HasManagedPolicies, !Ref ManagedPolicyArns, !Ref "AWS::NoValue"]
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref SamlProviderArn
+            Action: [sts:AssumeRoleWithSAML, sts:TagSession, sts:SetSourceIdentity]
+            Condition:
+              StringEquals:
+                "SAML:aud": https://signin.aws.amazon.com/saml
+              "Null":
+                sts:SourceIdentity: "false"
+                aws:RequestTag/aja-request: "false"
+                aws:RequestTag/aja-agent: "false"
+              # No other session tags, so ABAC policies cannot be fed arbitrary tags.
+              ForAllValues:StringEquals:
+                aws:TagKeys: [aja-request, aja-agent, aja-approver]
+              # Optional: only calls from aja's egress addresses (the caller of AssumeRoleWithSAML is aja).
+              IpAddress: !If
+                - HasSourceCidrs
+                - aws:SourceIp: !Ref SourceCidrs
+                - !Ref "AWS::NoValue"
+      Policies: !If
+        - HasInlinePolicy
+        - - PolicyName: permissions
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: !Ref PolicyActions
+                  Resource: !Ref PolicyResources
+        - !Ref "AWS::NoValue"
+
+Outputs:
+  RoleArn:
+    Description: ARN of the target role.
+    Value: !GetAtt Role.Arn
+  AjaRoleSnippet:
+    Description: A role block (inside an aws_account block) to paste into the Targets text of aja.
+    Value: !Sub
+      - |
+        role "${Short}" {
+          arn               = "${Arn}"
+          max_ttl           = "${MaxSessionDuration}s"
+          allowed_actions   = ["${Actions}"]
+          allowed_resources = ["${Resources}"]
+        }
+      - Short: !Select [1, !Split ["role/", !GetAtt Role.Arn]]
+        Arn: !GetAtt Role.Arn
+        Actions: !Join ['", "', !Ref PolicyActions]
+        Resources: !Join ['", "', !Ref PolicyResources]

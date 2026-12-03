@@ -1,0 +1,65 @@
+{
+  "description": "Duration strings in HCL sources compile to integer seconds; null means invalid.",
+  "cases": [
+    {
+      "input": "30s",
+      "seconds": 30
+    },
+    {
+      "input": "15m",
+      "seconds": 900
+    },
+    {
+      "input": "4h",
+      "seconds": 14400
+    },
+    {
+      "input": "1s",
+      "seconds": 1
+    },
+    {
+      "input": "9999999h",
+      "seconds": 35999996400
+    },
+    {
+      "input": "1d",
+      "seconds": 86400
+    },
+    {
+      "input": "720h",
+      "seconds": 2592000
+    },
+    {
+      "input": "90d",
+      "seconds": 7776000
+    },
+    {
+      "input": "0s",
+      "seconds": null
+    },
+    {
+      "input": "01m",
+      "seconds": null
+    },
+    {
+      "input": "1h30m",
+      "seconds": null
+    },
+    {
+      "input": "",
+      "seconds": null
+    },
+    {
+      "input": "m",
+      "seconds": null
+    },
+    {
+      "input": "10M",
+      "seconds": null
+    },
+    {
+      "input": " 5m",
+      "seconds": null
+    }
+  ]
+}

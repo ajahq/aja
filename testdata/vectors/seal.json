@@ -1,0 +1,41 @@
+{
+  "description": "Sealing: X25519(ephemeral, recipient) -> HKDF-SHA256(salt = epk || recipient, info = 'aja-v1 seal', 32 bytes) -> AES-256-GCM with a zero nonce and aad = the grant digest bytes.",
+  "recipient_private_hex": "56e463c5967560b46b32bc883983fd1b3df46699a8fcb8157925d5dc7ffe523f",
+  "recipient": "x25519:WNOQavCeRhXM1p0C9KHODPTyD9a2v613SPnUKFhQMHI",
+  "ephemeral_private_hex": "4f87e8ebac272aa246cd5dcb7e27d8c4e4b055c7988073f57c311eda92f02622",
+  "aad_hex": "72150fa65758b89bc4dafbf796e338aa2aba890c3546ee57731591b060593899",
+  "plaintext": "{\"secret_access_key\":\"example-secret\",\"session_token\":\"example-token\"}",
+  "sealed": {
+    "epk": "x25519:prMlFVur-mO34adhRghyJRkOpTAq4KUc7IhrlvlPTws",
+    "ciphertext": "2XIaTeEahdOQd6QP_rbNv55hTCm9CXcwhQ_817mriVcU9eYU07BSA6rQlzEI_S2qo1MFXVG_qbeTXTpmEHGNO7aGHM1Md7XzVBmgKJfR1fHUt5BSx9k"
+  },
+  "open_failures": [
+    {
+      "name": "wrong aad",
+      "sealed": {
+        "epk": "x25519:prMlFVur-mO34adhRghyJRkOpTAq4KUc7IhrlvlPTws",
+        "ciphertext": "2XIaTeEahdOQd6QP_rbNv55hTCm9CXcwhQ_817mriVcU9eYU07BSA6rQlzEI_S2qo1MFXVG_qbeTXTpmEHGNO7aGHM1Md7XzVBmgKJfR1fHUt5BSx9k"
+      },
+      "recipient_private_hex": "56e463c5967560b46b32bc883983fd1b3df46699a8fcb8157925d5dc7ffe523f",
+      "aad_hex": "ccbc2f643e46295365b5027557ea4434988181c9e04e4d614edfbaba8d4c6840"
+    },
+    {
+      "name": "tampered ciphertext",
+      "sealed": {
+        "epk": "x25519:prMlFVur-mO34adhRghyJRkOpTAq4KUc7IhrlvlPTws",
+        "ciphertext": "2HIaTeEahdOQd6QP_rbNv55hTCm9CXcwhQ_817mriVcU9eYU07BSA6rQlzEI_S2qo1MFXVG_qbeTXTpmEHGNO7aGHM1Md7XzVBmgKJfR1fHUt5BSx9k"
+      },
+      "recipient_private_hex": "56e463c5967560b46b32bc883983fd1b3df46699a8fcb8157925d5dc7ffe523f",
+      "aad_hex": "72150fa65758b89bc4dafbf796e338aa2aba890c3546ee57731591b060593899"
+    },
+    {
+      "name": "wrong recipient",
+      "sealed": {
+        "epk": "x25519:prMlFVur-mO34adhRghyJRkOpTAq4KUc7IhrlvlPTws",
+        "ciphertext": "2XIaTeEahdOQd6QP_rbNv55hTCm9CXcwhQ_817mriVcU9eYU07BSA6rQlzEI_S2qo1MFXVG_qbeTXTpmEHGNO7aGHM1Md7XzVBmgKJfR1fHUt5BSx9k"
+      },
+      "recipient_private_hex": "ecdd675df3f2194caac3f590b8fdbf577e2f28a842100705859bbd88661d7106",
+      "aad_hex": "72150fa65758b89bc4dafbf796e338aa2aba890c3546ee57731591b060593899"
+    }
+  ]
+}

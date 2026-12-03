@@ -1,0 +1,8 @@
+# Targets for the compose option: one placeholder host. Replace the address and
+# the host key with your own host. See /docs/add-ssh-host (served by aja).
+
+ssh_host "example" {
+  address   = "192.0.2.10:22"
+  host_keys = ["ssh-ed25519 REPLACE_WITH_THE_HOST_PUBLIC_KEY"]
+  logins    = ["deploy"]
+}
