@@ -5,35 +5,53 @@
 #
 # DENYLIST is a comma-separated list of strings (the Actions secret DENYLIST). Each one is
 # searched, case-insensitively and as plain text, in every tracked text file and in every
-# tracked file name. A hit prints the file, the line and the first 3 characters of the match,
-# never the string and never the line. An empty DENYLIST (a pull request from a fork has no
-# secrets) prints a notice and passes.
+# tracked file name. A hit prints the file, the line and the number of the string in the
+# list, never the string or the line. A file name that holds a string is not printed either.
+#
+# An empty DENYLIST fails, so a renamed or deleted secret cannot turn the check off. The one
+# exception is a pull request from a fork, which cannot read secrets: CI sets IS_FORK=true
+# and the check passes with a notice. The same check runs again on main after the merge.
 set -eu
 cd "$(dirname "$0")/.."
-if [ -z "$(printf '%s' "${DENYLIST:-}" | tr -d ' ,\n')" ]; then
-  echo "check-denylist: DENYLIST is empty (no access to the secret), nothing to check"
-  exit 0
-fi
-dir=$(mktemp -d)
-trap 'rm -rf "$dir"' EXIT
-printf '%s' "$DENYLIST" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' >"$dir/patterns"
-echo "check-denylist: $(wc -l <"$dir/patterns" | tr -d ' ') strings, $(git ls-files | wc -l | tr -d ' ') tracked files"
+exec python3 - <<'EOF'
+import os, subprocess, sys
 
-# Content: file, line and the matched text. -z separates the fields with NUL, so a file name
-# with a colon is safe. The text of the line itself is never printed: -o prints only the match.
-git grep -z -I -i -n -o -F -f "$dir/patterns" >"$dir/content" || true
-# Names.
-git ls-files -z | grep -z -i -F -f "$dir/patterns" >"$dir/names" || true
+entries = [e.strip().lower() for e in os.environ.get("DENYLIST", "").split(",") if e.strip()]
+if not entries:
+    if os.environ.get("IS_FORK") == "true":
+        print("check-denylist: pull request from a fork, the secret is not available: skipped")
+        sys.exit(0)
+    sys.exit("check-denylist: FAIL: DENYLIST is empty. Set the Actions secret DENYLIST.")
 
-hits=$(
-  {
-    tr '\0' '\n' <"$dir/content" | awk 'NR % 3 == 1 { f = $0 } NR % 3 == 2 { n = $0 } NR % 3 == 0 { printf "%s:%s: starts with \"%s\"\n", f, n, substr($0, 1, 3) }'
-    tr '\0' '\n' <"$dir/names" | grep -v '^$' | while IFS= read -r f; do echo "$f: the file name matches"; done
-  } | sort -u
-)
-if [ -n "$hits" ]; then
-  echo "$hits"
-  echo "check-denylist: FAIL: $(echo "$hits" | wc -l | tr -d ' ') hit(s). The strings are not printed." >&2
-  exit 1
-fi
-echo "check-denylist: ok"
+names = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True).stdout
+names = [n.decode("utf-8", "surrogateescape") for n in names.split(b"\0") if n]
+print(f"check-denylist: {len(entries)} strings, {len(names)} tracked files")
+
+
+def matches(text):
+    t = text.lower()
+    return [i + 1 for i, e in enumerate(entries) if e in t]
+
+
+hits = []
+for name in names:
+    bad_name = matches(name)
+    shown = "(a file whose name matches)" if bad_name else name
+    for n in bad_name:
+        hits.append(f"{shown}: the file name holds string {n}")
+    try:
+        with open(name, "rb") as f:
+            data = f.read()
+    except OSError:
+        continue
+    if b"\0" in data[:8192]:
+        continue  # binary, as git grep -I
+    for lineno, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+        for n in matches(line):
+            hits.append(f"{shown}:{lineno}: string {n}")
+
+if hits:
+    print("\n".join(sorted(set(hits))))
+    sys.exit(f"check-denylist: FAIL: {len(set(hits))} hit(s). The strings are not printed.")
+print("check-denylist: ok")
+EOF
