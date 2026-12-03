@@ -11,7 +11,7 @@ When you change the workflow, change this page in the same commit.
 
 | Job | What it checks and why |
 |---|---|
-| `test` | `gofmt`, `go vet` and `go test -race ./...` for the whole module (aja, `operator/`, `charts/`). Some tests run the browser scripts with `node` and the chart tests run `helm`. `AJA_REQUIRE_NODE=1` and `AJA_REQUIRE_HELM=1` make a missing tool fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with `xmlsec1`, an independent XML-DSig tool |
+| `test` | `gofmt`, `go vet` and `go test -race ./...` for the whole module (aja, `operator/`, `charts/`). Some tests run the browser scripts with `node` and the chart tests run `helm`. `AJA_REQUIRE_NODE=1` and `AJA_REQUIRE_HELM=1` make a missing tool fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with `xmlsec1`, an independent XML-DSig tool, in a `golang:1.26.11` container (Debian bookworm, xmlsec1 1.2.37). It does not use the runner's own xmlsec1 1.3.9, which does not verify the assertion; the cause is not known yet |
 | `clients` | Cross-compiles the four agent clients with `scripts/build-clients.sh`, so a broken cross-compile fails before a release |
 | `lint` | `staticcheck` |
 | `vuln` | `govulncheck`: fails on a known vulnerability that the code reaches |

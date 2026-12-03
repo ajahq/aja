@@ -57,13 +57,13 @@ jobs:
       - name: saml signature (xmlsec1)
         # An independent XML-DSig implementation (xmlsec1) verifies the SAML assertion
         # aja signs, so its canonicalisation does not rest on one library agreeing with itself.
+        # It runs in golang:1.26.11 (Debian bookworm, xmlsec1 1.2.37), as it always did: the
+        # xmlsec1 1.3.9 of ubuntu-latest does not verify the assertion (see docs/ci.md).
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xmlsec1 >/dev/null
-          xmlsec1 --version
-          go test -count=1 -run TestAssertionXMLSec -v ./internal/connector/aws/
-        env:
-          AJA_XMLSEC: "1"
+          docker run --rm -v "$PWD":/src -w /src -e AJA_XMLSEC=1 -e GOFLAGS=-buildvcs=false -e GOCACHE=/tmp/gc golang:1.26.11 sh -c '
+            apt-get update -qq && apt-get install -y -qq xmlsec1 >/dev/null
+            xmlsec1 --version
+            go test -count=1 -run TestAssertionXMLSec -v ./internal/connector/aws/'
 
   clients:
     # Cross-compiles the four agent clients with the script that the Dockerfile uses, so a
