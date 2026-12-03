@@ -1,0 +1,97 @@
+image:
+  repository: ghcr.io/ajahq/aja-operator
+  # Empty means the chart's appVersion.
+  tag: ""
+  # When set (sha256:...), the Deployment pins repository@digest and the tag
+  # is ignored: the exact image that was reviewed is the one that runs.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+# The trust.json document. Mounted to /etc/aja/trust.json.
+# cluster, rp_id, origin and at least one namespace have no default: the render
+# fails until you set them. origin must be https:// (the operator refuses http).
+trust:
+  # Name of this cluster as it appears in signed grants (required).
+  cluster: ""
+  # The API server identity as it appears in signed grants (grant.api_server),
+  # exactly as aja's cluster Target names it, https:// (required). A grant that
+  # names another API server is refused with bad_grant.
+  api_server: ""
+  # WebAuthn relying-party id: the host name of the aja approval site (required).
+  rp_id: ""
+  # WebAuthn origin, https://<rp_id> (required, https only).
+  origin: ""
+  identity_namespace: aja-identities
+  required_approvals: 1
+  max_ttl_seconds: 3600
+  # Maximum approval window (approval_expires_at - created_at) in seconds:
+  # the operator caps how long one signed grant stays replayable. It is
+  # rendered into the trust document as max_approval_window_seconds and must
+  # be between 60 and 86400.
+  maxApprovalWindowSeconds: 3600
+  # Passkeys allowed to approve grants (required: at least required_approvals
+  # distinct names). Each entry: name, credential_id, public_key_spki, alg.
+  approvers: []
+  # Ceilings, one entry per namespace the operator may grant access in
+  # (required, at least one; each namespace must already exist). Empty by
+  # default so your map is not merged with a default. Example:
+  #   namespaces:
+  #     my-app:
+  #       pods: [get, list]
+  #       pods/log: [get]
+  #       deployments.apps: [get, list]
+  namespaces: {}
+
+# Create the identity namespace from the chart, with Pod Security Admission
+# set to restricted and a ResourceQuota (aja-identities-no-pods) of zero pods:
+# nothing can run there, so no pod can mount an aja-* ServiceAccount token.
+createIdentityNamespace: true
+
+identityNamespace:
+  # Render the zero-pod ResourceQuota in the identity namespace even when the
+  # chart does not create the namespace (createIdentityNamespace=false, the
+  # usual case when the namespace already exists). Leave true. The chart cannot
+  # label a namespace it does not own: whoever owns an existing identity
+  # namespace must set pod-security.kubernetes.io/enforce=restricted on it.
+  lockdown: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# Reconcile interval.
+interval: 10s
+
+# ClusterRole (create/get/list/delete on accessgrants) bound to the ServiceAccount
+# the aja server uses to talk to the cluster.
+client:
+  enabled: true
+  serviceAccount:
+    # Create the ServiceAccount. Set false to bind an existing ServiceAccount.
+    create: true
+    # Also create a long-lived kubernetes.io/service-account-token Secret named
+    # <name>-token. Off by default: it never expires and anyone who can read
+    # Secrets in the namespace can use it to harvest and delete AccessGrants.
+    # aja-server uses its own projected (expiring) token; prefer that or
+    # `kubectl create token`.
+    createTokenSecret: false
+    name: aja-client
+    # Defaults to the release namespace.
+    namespace: ""
+
+# Secrets for pulling the image from a private registry (names of existing Secrets).
+imagePullSecrets: []
+
+# NetworkPolicy: egress to DNS and the Kubernetes API server only, ingress to
+# the health port (8081) only. apiServerCIDRs must cover both the kubernetes
+# Service IP and the real API server endpoints (CNIs differ in which one they
+# see); the render fails when it is empty, because the policy would then allow
+# DNS alone and the operator could not reach the API server.
+networkPolicy:
+  enabled: true
+  apiServerCIDRs: []
+  apiServerPorts: [443, 6443]

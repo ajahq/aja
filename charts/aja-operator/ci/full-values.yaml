@@ -1,0 +1,30 @@
+# Full example. Replace every example.com value with your own.
+image:
+  repository: registry.example.com/aja-operator
+  tag: 0.2.0
+networkPolicy:
+  apiServerCIDRs: [10.96.0.1/32, 172.18.0.2/32]
+trust:
+  cluster: my-cluster
+  api_server: https://10.96.0.1:443
+  rp_id: aja.example.com
+  origin: https://aja.example.com
+  identity_namespace: aja-identities
+  required_approvals: 1
+  max_ttl_seconds: 3600
+  maxApprovalWindowSeconds: 3600
+  approvers:
+    - name: alice
+      credential_id: EXAMPLE-CREDENTIAL-ID
+      public_key_spki: EXAMPLE-BASE64URL-SPKI
+      alg: -7
+  namespaces:
+    my-app:
+      pods: [get, list]
+      pods/log: [get]
+      deployments.apps: [get, list]
+client:
+  enabled: true
+  serviceAccount:
+    create: true
+    name: aja-client

@@ -12,7 +12,7 @@ help: ## Show this list
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
 build: ## Build the aja binary into ./aja
-	go build -mod=vendor -o aja ./cmd/aja
+	go build -o aja ./cmd/aja
 
 test: ## Run the full gate: gofmt, vet, go test and race tests
 	scripts/check.sh full

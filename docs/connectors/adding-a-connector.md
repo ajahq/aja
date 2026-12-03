@@ -87,7 +87,7 @@ Write the decisions in the pull request. Each one changes later steps.
 
 - [ ] `internal/server/docs_templates.html` and `docs.go`: an operator page and its `docPages` entry. Update
       `docs_test.go` and add `docs_<kind>_test.go`.
-- [ ] `deploy/helm/aja-server/`: `values.yaml`, `values.schema.json`, `templates/configmap.yaml`,
+- [ ] `charts/aja-server/`: `values.yaml`, `values.schema.json`, `templates/configmap.yaml`,
       `templates/deployment.yaml`, `README.md`, `ci/values-<kind>.yaml`.
 - [ ] `.github/workflows/ci.yml`: add the new values file to the `for v in minimal full aws` loop in the `chart`
       job, and update [../ci.md](../ci.md).

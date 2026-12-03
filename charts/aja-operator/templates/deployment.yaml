@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aja-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # One operator at a time: two operators running at once could both see a
+  # grant as unissued and issue it twice.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "aja-operator.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "aja-operator.labels" . | nindent 8 }}
+      annotations:
+        # Roll the pod when the trust document (the only config the pod
+        # mounts) changes.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-trust.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      serviceAccountName: aja-operator
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: aja-operator
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - --trust=/etc/aja/trust.json
+            - --interval={{ .Values.interval }}
+          env:
+            # The operator's own namespace: the issued-grant record lives
+            # there and the operator refuses to start without it.
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          ports:
+            - name: healthz
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: trust
+              mountPath: /etc/aja
+              readOnly: true
+      volumes:
+        - name: trust
+          configMap:
+            name: aja-operator-trust

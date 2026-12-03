@@ -1,0 +1,30 @@
+{{- if .Values.createIdentityNamespace }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.trust.identity_namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+    # Pod Security Admission: nothing privileged may ever run here.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+{{- end }}
+{{- if or .Values.createIdentityNamespace .Values.identityNamespace.lockdown }}
+---
+# No pod can be created in the identity namespace, so nothing can mount an
+# aja-* ServiceAccount token there: the only way to a token is the operator's
+# TokenRequest for a verified grant. Rendered with lockdown (default true) even
+# when the namespace already exists and is not created by this chart; in that
+# case its owner must also set pod-security.kubernetes.io/enforce=restricted.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: aja-identities-no-pods
+  namespace: {{ .Values.trust.identity_namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+spec:
+  hard:
+    pods: "0"
+{{- end }}

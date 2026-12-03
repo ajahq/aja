@@ -18,7 +18,7 @@ mkdir -p "$run"
 bin=${AJA_E2E_BIN:-}
 if [ -z "$bin" ]; then
   bin="$run/aja"
-  (cd "$repo" && CGO_ENABLED=0 GOFLAGS=-mod=vendor go build -o "$bin" ./cmd/aja)
+  (cd "$repo" && CGO_ENABLED=0 go build -o "$bin" ./cmd/aja)
 fi
 
 node "$here/fixtures/prepare.js" "$run" "${AJA_E2E_ASSISTANT_TOKEN:-e2e-assistant-token}"

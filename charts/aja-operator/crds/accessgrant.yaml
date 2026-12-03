@@ -1,0 +1,92 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: accessgrants.aja.dev
+spec:
+  group: aja.dev
+  names:
+    kind: AccessGrant
+    listKind: AccessGrantList
+    plural: accessgrants
+    singular: accessgrant
+  scope: Cluster
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Reason
+          type: string
+          jsonPath: .status.reason
+        - name: Expires
+          type: integer
+          jsonPath: .status.expiresAt
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - grant
+              properties:
+                grant:
+                  type: string
+                  description: base64 of the exact grant document bytes
+                  maxLength: 16384
+                approvals:
+                  type: array
+                  maxItems: 16
+                  items:
+                    type: object
+                    required:
+                      - credential_id
+                      - client_data_json
+                      - authenticator_data
+                      - signature
+                    properties:
+                      credential_id:
+                        type: string
+                        maxLength: 4096
+                      client_data_json:
+                        type: string
+                        maxLength: 4096
+                      authenticator_data:
+                        type: string
+                        maxLength: 4096
+                      signature:
+                        type: string
+                        maxLength: 4096
+              x-kubernetes-validations:
+                - rule: "self == oldSelf"
+                  message: "spec is immutable"
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                reason:
+                  type: string
+                message:
+                  type: string
+                grantDigest:
+                  type: string
+                namespace:
+                  type: string
+                serviceAccount:
+                  type: string
+                # UID of the ServiceAccount the operator created, so expiry
+                # deletes exactly that object (DeleteOptions preconditions.uid).
+                serviceAccountUID:
+                  type: string
+                issuedAt:
+                  type: integer
+                expiresAt:
+                  type: integer
+                sealedToken:
+                  type: string

@@ -2,11 +2,11 @@
 
 This guide takes you from an empty computer to a Kubernetes grant that a passkey approved and that then expires. You run aja and aja-operator in a local [kind](https://kind.sigs.k8s.io/) cluster. An agent requests `get` and `list` on pods in one namespace for 10 minutes. You approve the request with your passkey. The agent uses the token. At the end of the time, the operator removes the access.
 
-The work takes about 5 minutes. The wait for the expiry takes 10 more minutes.
+By hand, the whole guide takes about 15 minutes: about 5 minutes of work and the 10 minutes that the grant needs to expire.
 
 ## What you need
 
-- Docker, `kind`, `helm`, `kubectl` and `curl`.
+- Docker, `kind`, `helm`, `kubectl`, `curl` and `openssl`.
 - A browser that can make a passkey: Chrome, Edge, Safari or Firefox. A built-in passkey (Touch ID, Windows Hello), a security key or a password manager is enough.
 - `mkcert` (recommended). Passkeys work only on a page that has a trusted certificate. `mkcert` makes a certificate for `localhost` and makes your browser trust it. Run `mkcert -install` once. Without `mkcert`, see [Trust the certificate yourself](#trust-the-certificate-yourself).
 
@@ -144,13 +144,13 @@ Do not use this CA for anything else. Delete it when you finish. A browser that 
 
 - **TLS.** aja speaks plain HTTP. A passkey needs a secure context, and aja-operator refuses an `http://` origin. The proxy (nginx, in `deploy/quickstart/tls-proxy.yaml`) ends TLS with a certificate for `localhost`. No security check is weaker. The server and the operator use `https://localhost:8443` as their origin.
 - **Client address.** The proxy sets `X-Forwarded-For` to the address that it saw. aja trusts that header only from the pod network of the kind cluster (`trusted_proxies` in `aja-server-values.yaml`). The approval page then shows the address of your browser as the cluster sees it, and not the address of the proxy pod. In the quick start, aja trusts the whole pod network as its proxy. Any pod in the cluster can then forge the client address that approvers see and that the audit log keeps. The address decides no access. A real install trusts only the address of its own proxy.
-- **Images.** The script uses `ghcr.io/ajahq/aja-server` and `ghcr.io/ajahq/aja-operator` at the version of the chart. To build both from source, set `AJA_OPERATOR_SRC` to your aja-operator checkout and add `--build`.
-- **Charts.** The script installs the chart from the checkout. Set `AJA_SERVER_CHART` or `AJA_OPERATOR_CHART` to use another chart, for example from `oci://ghcr.io/ajahq/charts`.
+- **Charts.** Both charts come from your checkout: `charts/aja-server` and `charts/aja-operator`. The script does not fetch a chart from a registry, so the charts that you read are the charts that it installs.
+- **Images.** The script pulls `ghcr.io/ajahq/aja-server` and `ghcr.io/ajahq/aja-operator` at the `appVersion` of each chart. To build both images from your checkout instead, add `--build`.
 - **The policy** is in `deploy/quickstart/aja-server-values.yaml`: the People, Targets and Rules texts. Read it to see how a cluster, a namespace and a rule fit together.
-- **The check.** `deploy/quickstart/verify.sh` does all the steps above in a throwaway cluster. A browser with a virtual passkey approves. It checks the token with `kubectl auth can-i` and checks that the operator removes the access at the expiry.
+- **The check.** `deploy/quickstart/verify.sh` does all the steps above in a throwaway cluster. A browser with a virtual passkey approves. It checks the token with `kubectl auth can-i` and checks that the operator removes the access at the expiry. It takes about 15 minutes. Read this before you run it: it pulls the Playwright image (about 3.6 GB), runs an `npm install` into the Docker volume `aja-quickstart-pw`, deletes any kind cluster that is named `aja-qs-verify`, and uses port 18443. Add `--build` to test the server and the operator from your checkout. CI runs `verify.sh --build` on every pull request.
 
 ## Next
 
 - Add a Kubernetes cluster to a real aja server: the in-app page `/docs/add-kubernetes`.
 - [Security design](security.md): what the passkey signs and what the operator checks.
-- [aja-operator](https://github.com/ajahq/aja-operator): the chart and the trust values.
+- [The operator](operator.md): the chart, its values and the trust values.

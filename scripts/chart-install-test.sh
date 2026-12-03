@@ -6,26 +6,20 @@
 #
 #   scripts/chart-install-test.sh
 #
-# Needs: docker, helm, curl, ssh-keygen, git. It downloads kind and kubectl
+# Needs: docker, helm, curl, ssh-keygen, git (and the network: the previous release comes from ghcr.io). It downloads kind and kubectl
 # (pinned, checked by SHA-256) into .ci-bin. Set AJA_CHART_PREV_TAG=vX.Y.Z to name
-# the release the upgrade test starts from (default: the newest v* tag other than
+# the release the upgrade test starts from (default: the newest v* tag of origin other than
 # the version in Chart.yaml). The script ends with exit status 0 only when every
 # check passed. It deletes its cluster on exit.
 set -eu
 
-KIND_VERSION=v0.31.0
-KIND_SHA=eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa
-KUBECTL_VERSION=v1.35.1
-KUBECTL_SHA=36e2f4ac66259232341dd7866952d64a958846470f6a9a6a813b9117bd965207
-# The image repository of the previous release (for the upgrade test). CI sets
-# AJA_IMAGE_REPO to its own registry; REGISTRY_USERNAME and REGISTRY_PASSWORD
-# log in to it when it needs a login.
-IMAGE_REPO=${AJA_IMAGE_REPO:-ghcr.io/ajahq/aja-server}
-REGISTRY=${IMAGE_REPO%%/*}
+# The image and chart of the previous release (for the upgrade test) come from ghcr.io.
+IMAGE_REPO=ghcr.io/ajahq/aja-server
+CHART_REPO=oci://ghcr.io/ajahq/charts/aja-server
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-CHART=deploy/helm/aja-server
+CHART=charts/aja-server
 BIN=$ROOT/.ci-bin
 WORK=$(mktemp -d "$ROOT/.ci-chart.XXXXXX")
 CLUSTER=aja-ci-$$
@@ -73,14 +67,7 @@ trap 'exit 130' INT TERM
 
 # --- tools -----------------------------------------------------------------
 mkdir -p "$BIN"
-fetch() { # name url sha
-  if [ -x "$BIN/$1" ] && [ "$(sha256sum "$BIN/$1" | cut -d' ' -f1)" = "$3" ]; then return; fi
-  curl -fsSL --retry 3 -o "$BIN/$1" "$2"
-  echo "$3  $BIN/$1" | sha256sum -c - >/dev/null || die "$1 does not match its SHA-256"
-  chmod +x "$BIN/$1"
-}
-fetch kind "https://kind.sigs.k8s.io/dl/$KIND_VERSION/kind-linux-amd64" "$KIND_SHA"
-fetch kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl" "$KUBECTL_SHA"
+"$ROOT/scripts/ci-tools.sh" "$BIN" kind kubectl
 command -v helm >/dev/null || die "helm is not installed"
 
 # --- cluster ---------------------------------------------------------------
@@ -271,25 +258,18 @@ PREV_OK=
 if [ -n "$PREV" ]; then
   PV=${PREV#v}
   say "previous release: $PREV"
-  if { git rev-parse -q --verify "refs/tags/$PREV" >/dev/null || git fetch -q --depth=1 origin "refs/tags/$PREV:refs/tags/$PREV" 2>"$WORK/fetch.log"; } \
-     && mkdir -p "$WORK/prev" && git archive "$PREV" deploy/helm/aja-server | tar -x -C "$WORK/prev"; then
-    if [ -n "${REGISTRY_USERNAME:-}" ] && [ -n "${REGISTRY_PASSWORD:-}" ]; then
-      printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY" -u "$REGISTRY_USERNAME" --password-stdin >/dev/null 2>&1 || true
-    fi
-    if docker pull -q "$IMAGE_REPO:$PV" >"$WORK/pull.log" 2>&1; then
-      kind load docker-image "$IMAGE_REPO:$PV" --name "$CLUSTER"
-      PREV_OK=1
-    else
-      cat "$WORK/pull.log"
-    fi
+  if helm pull "$CHART_REPO" --version "$PV" --untar --untardir "$WORK/prev" >"$WORK/pull.log" 2>&1 \
+     && docker pull -q "$IMAGE_REPO:$PV" >>"$WORK/pull.log" 2>&1; then
+    kind load docker-image "$IMAGE_REPO:$PV" --name "$CLUSTER"
+    PREV_OK=1
   else
-    cat "$WORK/fetch.log" 2>/dev/null || true
+    cat "$WORK/pull.log"
   fi
 fi
 
 if [ -n "$PREV_OK" ]; then
   say "upgrade test: release $PREV, then this tree"
-  release aja-upgrade aja-upgrade "$WORK/prev/deploy/helm/aja-server" "$PV" $UP_SECRET
+  release aja-upgrade aja-upgrade "$WORK/prev/aja-server" "$PV" $UP_SECRET
   check_server aja-upgrade aja-upgrade
   UID_BEFORE=$(kubectl -n aja-upgrade get pod "$(pod_of aja-upgrade)" -o jsonpath='{.metadata.uid}')
   release aja-upgrade aja-upgrade "$CHART" ci $UP_SECRET

@@ -479,7 +479,7 @@ func TestOperatorUnsupportedGrantVersion(t *testing.T) {
 			t.Fatalf("status = %v, want failed operator_rejected:unsupported_grant_version", status)
 		}
 		msg, _ := status["message"].(string)
-		for _, want := range []string{"in cluster ", "aja/k8s-grant/4", "Upgrade the operator", "compatibility table", "The operator says: " + opWords + " [31m."} {
+		for _, want := range []string{"in cluster ", "aja/k8s-grant/4", "Upgrade the operator", "released together", "The operator says: " + opWords + " [31m."} {
 			if !strings.Contains(msg, want) {
 				t.Fatalf("message %q lacks %q", msg, want)
 			}

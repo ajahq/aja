@@ -1,0 +1,46 @@
+{{- /*
+The issued-grant record: the ConfigMap in the operator's own namespace that
+lists the grants this operator has issued. aja cannot write it (the client
+ClusterRole has no access to configmaps), so a replayed grant is rejected.
+*/ -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: aja-operator-issued
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+rules:
+  # Reading and writing the record is restricted to the record itself.
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    resourceNames:
+      - aja-operator-issued
+    verbs:
+      - get
+      - update
+  # create cannot be restricted by name: the record is created on first use.
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aja-operator-issued
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: aja-operator-issued
+subjects:
+  - kind: ServiceAccount
+    name: aja-operator
+    namespace: {{ .Release.Namespace }}

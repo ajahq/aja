@@ -9,20 +9,16 @@
 #   deploy/quickstart/kind.sh --delete      delete the cluster and its files
 #
 # Options:
-#   --build         build both images from local source and load them into kind
-#                   (AJA_SRC and AJA_OPERATOR_SRC). Without it, the cluster pulls
-#                   ghcr.io/ajahq/aja-server and ghcr.io/ajahq/aja-operator.
+#   --build         build both images from this checkout and load them into kind.
+#                   Without it, the cluster pulls ghcr.io/ajahq/aja-server and
+#                   ghcr.io/ajahq/aja-operator, at the appVersion of each chart.
 #   --name NAME     the cluster name (default aja-quickstart)
 #   --port PORT     the host port for https (default 8443, on 127.0.0.1 only)
 #
+# Both charts (charts/aja-server and charts/aja-operator) are always installed from
+# this checkout, so the charts and the images you test belong together.
+#
 # Environment:
-#   AJA_SRC               the aja checkout (default: the checkout of this script)
-#   AJA_OPERATOR_SRC      the aja-operator checkout (needed by --build, and by the
-#                         chart when AJA_OPERATOR_CHART is not set)
-#   AJA_CHARTS_OCI        the chart registry (default oci://ghcr.io/ajahq/charts)
-#   AJA_SERVER_CHART      the server chart (default: $AJA_SRC/deploy/helm/aja-server)
-#   AJA_OPERATOR_CHART    the operator chart (default: the chart in
-#                         $AJA_OPERATOR_SRC, else $AJA_CHARTS_OCI/aja-operator)
 #   AJA_QS_DIR            where the script keeps the certificate (default
 #                         ~/.aja-quickstart)
 #   KUBECONFIG            the kubeconfig that kind writes to. The script uses only
@@ -58,16 +54,9 @@ done
 case $PORT in '' | *[!0-9]*) die "--port must be a number" ;; esac
 CTX=kind-$NAME
 STATE_DIR=${AJA_QS_DIR:-$HOME/.aja-quickstart}/$NAME
-AJA_SRC=${AJA_SRC:-$(cd "$here/../.." && pwd)}
-AJA_CHARTS_OCI=${AJA_CHARTS_OCI:-oci://ghcr.io/ajahq/charts}
-AJA_SERVER_CHART=${AJA_SERVER_CHART:-$AJA_SRC/deploy/helm/aja-server}
-if [ -z "${AJA_OPERATOR_CHART:-}" ]; then
-  if [ -n "${AJA_OPERATOR_SRC:-}" ]; then
-    AJA_OPERATOR_CHART=$AJA_OPERATOR_SRC/deploy/helm/aja-operator
-  else
-    AJA_OPERATOR_CHART=$AJA_CHARTS_OCI/aja-operator
-  fi
-fi
+ROOT=$(cd "$here/../.." && pwd)
+SERVER_CHART=$ROOT/charts/aja-server
+OPERATOR_CHART=$ROOT/charts/aja-operator
 
 k() { kubectl --context "$CTX" "$@"; }
 h() { helm --kube-context "$CTX" "$@"; }
@@ -100,7 +89,7 @@ cluster_exists || [ "$MODE" = up ] || die "no kind cluster named $NAME: run kind
 
 # ------------------------------------------------------------- operator
 install_operator() {
-  [ -d "$AJA_OPERATOR_CHART" ] || case $AJA_OPERATOR_CHART in oci://*) ;; *) die "no operator chart at $AJA_OPERATOR_CHART" ;; esac
+  [ -d "$OPERATOR_CHART" ] || die "no operator chart at $OPERATOR_CHART"
   k -n "$NS" rollout status deploy/aja-server --timeout=120s >/dev/null
 
   # The operator trusts the public keys of the people who may approve. aja
@@ -131,7 +120,7 @@ install_operator() {
   if [ "$BUILD" = 1 ] || [ -f "$STATE_DIR/built" ]; then img=(--set "image.repository=$OPERATOR_IMAGE" --set "image.tag=$IMAGE_TAG"); fi
 
   say "installing aja-operator"
-  h upgrade --install aja-operator "$AJA_OPERATOR_CHART" --namespace "$NS" \
+  h upgrade --install aja-operator "$OPERATOR_CHART" --namespace "$NS" \
     -f "$approvers" \
     --set 'trust.namespaces.demo.pods={get,list}' \
     --set 'trust.namespaces.demo.pods/log={get}' \
@@ -187,17 +176,14 @@ if [ "$MODE" = operator ]; then
 fi
 
 # -------------------------------------------------------------------- up
-case $AJA_SERVER_CHART in oci://*) ;; *) [ -d "$AJA_SERVER_CHART" ] || die "no server chart at $AJA_SERVER_CHART" ;; esac
+[ -d "$SERVER_CHART" ] || die "no server chart at $SERVER_CHART"
 if [ "$BUILD" = 1 ]; then
-  [ -n "${AJA_OPERATOR_SRC:-}" ] || die "--build needs AJA_OPERATOR_SRC (the aja-operator checkout)"
-  [ -f "$AJA_SRC/Dockerfile" ] || die "no Dockerfile in AJA_SRC ($AJA_SRC)"
-  [ -f "$AJA_OPERATOR_SRC/Dockerfile" ] || die "no Dockerfile in AJA_OPERATOR_SRC ($AJA_OPERATOR_SRC)"
-  version=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$AJA_SRC/deploy/helm/aja-server/Chart.yaml" | head -n1)
-  say "building the images from local source"
+  version=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$SERVER_CHART/Chart.yaml" | head -n1)
+  say "building the images from this checkout"
   mkdir -p "$STATE_DIR"
   touch "$STATE_DIR/built"
-  docker build -q --build-arg "VERSION=${version:-dev}" -t "$SERVER_IMAGE:$IMAGE_TAG" "$AJA_SRC" >/dev/null
-  docker build -q -t "$OPERATOR_IMAGE:$IMAGE_TAG" "$AJA_OPERATOR_SRC" >/dev/null
+  docker build -q --build-arg "VERSION=${version:-dev}" -t "$SERVER_IMAGE:$IMAGE_TAG" "$ROOT" >/dev/null
+  docker build -q -f "$ROOT/operator/Dockerfile" -t "$OPERATOR_IMAGE:$IMAGE_TAG" "$ROOT" >/dev/null
 fi
 
 make_cert
@@ -242,7 +228,7 @@ say "installing aja-server"
 img=()
 # A cluster that was made with --build keeps its local images when you run the script again.
 if [ "$BUILD" = 1 ] || [ -f "$STATE_DIR/built" ]; then img=(--set "image.repository=$SERVER_IMAGE" --set "image.tag=$IMAGE_TAG"); fi
-h upgrade --install aja-server "$AJA_SERVER_CHART" --namespace "$NS" \
+h upgrade --install aja-server "$SERVER_CHART" --namespace "$NS" \
   -f "$here/aja-server-values.yaml" \
   --set "config.public_url=https://localhost:$PORT" \
   --set config.rp_id=localhost \

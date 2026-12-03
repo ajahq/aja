@@ -7,7 +7,7 @@
 # and dark, and compares the current tree with BASE_REF. It also runs axe, and
 # looks for horizontal scroll and console errors in the current tree.
 # Exit status 0 only if everything is clean. Output: e2e/visual/out/.
-# Needs Docker; it uses no network except to pull images that are not there yet.
+# Needs Docker; it needs the network for Go modules and images that are not there yet.
 # See docs/ci.md ("Visual and accessibility check").
 #
 #   AJA_VISUAL_CACHE   where built base binaries are kept (default ~/.cache/aja-visual)
@@ -16,7 +16,8 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 t0=$(date +%s)
 U="$(id -u):$(id -g)"
-GOC="-v aja-local-gocache:/gocache -e GOCACHE=/gocache -e HOME=/tmp"
+CACHE=${AJA_CACHE:-$HOME/.cache/aja-check}; mkdir -p "$CACHE/build" "$CACHE/mod"
+GOC="-v $CACHE/build:/gocache -e GOCACHE=/gocache -v $CACHE/mod:/gomod -e GOMODCACHE=/gomod -e HOME=/tmp"
 LOCK=${AJA_CHECK_LOCK:-${XDG_RUNTIME_DIR:-$HOME/.cache}/aja-check.lock}
 cache=${AJA_VISUAL_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/aja-visual}
 out=e2e/visual/out
@@ -31,8 +32,8 @@ exec 9>"$LOCK"
 flock 9
 
 gobuild() { # gobuild SRC_DIR OUT_DIR
-  docker run --rm --network none --user "$U" $GOC -v "$1":/src -v "$2":/out -w /src \
-    -e GOFLAGS=-mod=vendor -e CGO_ENABLED=0 golang:1.26 go build -buildvcs=false -o /out/aja ./cmd/aja
+  docker run --rm --user "$U" $GOC -v "$1":/src -v "$2":/out -w /src \
+    -e CGO_ENABLED=0 golang:1.26 go build -buildvcs=false -o /out/aja ./cmd/aja
 }
 
 rm -rf "$out"

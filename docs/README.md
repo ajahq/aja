@@ -19,8 +19,8 @@ copy that material into these pages. These pages are for contributors only.
 | [connectors/adding-a-connector.md](connectors/adding-a-connector.md) | Checklist for a new connector |
 | [api.md](api.md) | HTTP routes, audit events, error codes |
 | [web-ui-and-deploy.md](web-ui-and-deploy.md) | Web UI and CSS rules, chart facts for the code |
+| [operator.md](operator.md) | Install aja-operator: values, trust values, checks |
 | [ci.md](ci.md), [releasing.md](releasing.md) | CI jobs and the release steps |
-| [publishing.md](publishing.md) | The publish pipeline to the public GitHub repository |
 
 ## Rules for these pages
 
