@@ -37,7 +37,7 @@ services:
         chmod 0600 config.json
 
   aja:
-    image: "${AJA_IMAGE:-ghcr.io/ajahq/aja-server}:${AJA_TAG:-0.7.0}" # x-release-please-version
+    image: "${AJA_IMAGE:-ghcr.io/ajahq/aja-server}:${AJA_TAG:-0.7.1}" # x-release-please-version
     user: "${AJA_UID:-1000}:${AJA_GID:-1000}"
     restart: unless-stopped
     depends_on:
