@@ -151,38 +151,28 @@ func TestServerLogsTheVersionAtStartUp(t *testing.T) {
 	}
 }
 
-// TestChangelog: the repository has a changelog in the Keep a Changelog
-// format: an "Unreleased" section first, then released versions, each
-// headed "## [X.Y.Z] - YYYY-MM-DD".
+// TestChangelog: the changelog starts with "# Changelog" and has one section for
+// each release, newest first. Released versions up to 0.6.2 are headed
+// "## [X.Y.Z] - YYYY-MM-DD"; release-please writes "## [X.Y.Z](compare-url) (YYYY-MM-DD)".
+// There is no "Unreleased" section: release-please writes the next section.
 func TestChangelog(t *testing.T) {
 	const path = "../../CHANGELOG.md"
 	text := releaseReadFile(t, path)
-	for _, want := range []string{
-		"# Changelog",
-		"## [Unreleased]",
-		"### Added",
-		"### Security",
-		"keepachangelog.com",
-	} {
-		if !strings.Contains(text, want) {
-			t.Errorf("%s does not contain %q", path, want)
-		}
+	if !strings.HasPrefix(text, "# Changelog") {
+		t.Errorf("%s does not start with \"# Changelog\"", path)
 	}
-	release := regexp.MustCompile(`^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}$`)
-	first := true
+	release := regexp.MustCompile(`^## \[\d+\.\d+\.\d+\]`)
+	n := 0
 	for _, line := range strings.Split(text, "\n") {
 		if !strings.HasPrefix(line, "## ") {
 			continue
 		}
-		if first {
-			if line != "## [Unreleased]" {
-				t.Errorf("%s: the first section is %q, want \"## [Unreleased]\"", path, line)
-			}
-			first = false
-			continue
-		}
+		n++
 		if !release.MatchString(line) {
-			t.Errorf("%s: section %q is not \"## [X.Y.Z] - YYYY-MM-DD\"", path, line)
+			t.Errorf("%s: section %q is not \"## [X.Y.Z] ...\"", path, line)
 		}
+	}
+	if n == 0 {
+		t.Errorf("%s has no release section", path)
 	}
 }

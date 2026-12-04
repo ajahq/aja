@@ -4,12 +4,11 @@
 
 1. Make a branch for the change. Use one branch for each change.
 2. Write the code and the tests.
-3. Add a line to `CHANGELOG.md` under `[Unreleased]` for each user-visible change.
-4. Open a pull request. The CI run must pass before the merge.
+3. Open a pull request. The CI run and the check `pr-title` must pass before the merge.
 
-This repository holds both aja (the server and the `aja` command) and its Kubernetes operator (`operator/`). They are released together, so one pull request can change both. Put the pull request title in the [Conventional Commits](https://www.conventionalcommits.org/) form, for example `fix: refuse an empty approver name`. The merge is a squash merge, so the title becomes the commit message.
+This repository holds both aja (the server and the `aja` command) and its Kubernetes operator (`operator/`). They are released together, so one pull request can change both. Put the pull request title in the [Conventional Commits](https://www.conventionalcommits.org/) form, for example `fix: refuse an empty approver name` (`feat`, `fix`, `perf`, `refactor`, `docs`, `build`, `ci`, `test`, `chore`; add `!` for a breaking change). The check `pr-title` fails otherwise. The merge is a squash merge, so the title becomes the commit message.
 
-The changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Do not edit `CHANGELOG.md` or a version number. release-please writes the changelog from the titles and sets the version ([Semantic Versioning](https://semver.org/spec/v2.0.0.html)). By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 Do not report a vulnerability in an issue or a pull request. Read [SECURITY.md](SECURITY.md).
 
@@ -53,4 +52,4 @@ AJA_REQUIRE_NODE=1 go test -race ./...
 
 ## Releases
 
-A release is a tag `vX.Y.Z`. aja and aja-operator are released together, with one version number. CI builds both images and both Helm charts from the tag. Do not build or push a release by hand. See [docs/releasing.md](docs/releasing.md).
+aja and aja-operator are released together, with one version number. Merged pull requests with Conventional Commit titles → release-please keeps a Release PR → the maintainer merges it → the release workflow waits for the approval of the owner in the `release` environment → CI builds and publishes both images, both Helm charts and the agent clients, with provenance. Do not build, tag or push a release by hand. See [docs/releasing.md](docs/releasing.md).

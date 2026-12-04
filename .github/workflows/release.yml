@@ -1,16 +1,24 @@
-# The release of aja and aja-operator (docs/releasing.md). A tag vX.Y.Z builds the server image
-# and the operator image for linux/amd64 and linux/arm64, publishes both images and both Helm
-# charts to ghcr.io/ajahq, signs all four with a build provenance attestation, and creates the
-# GitHub release with the agent clients. Each image has an SBOM attestation too. Both components
-# have the version of the tag.
+# The release of aja and aja-operator (docs/releasing.md). release-please makes the tag vX.Y.Z and
+# the GitHub release (with the notes) when the maintainer merges the Release PR, and then calls
+# this workflow (.github/workflows/release-please.yml). The workflow builds the server image and
+# the operator image for linux/amd64 and linux/arm64, publishes both images and both Helm charts
+# to ghcr.io/ajahq, signs all four with a build provenance attestation, and uploads the agent
+# clients to the GitHub release. Each image has an SBOM attestation too. Both components have the
+# version of the tag. Every job that publishes waits for the approval of the owner in the
+# environment "release".
 #
 # To run a release again, start this workflow by hand (Actions, release, Run workflow) and enter
-# the tag. The run uses the files of the tag, not the files of the branch that you choose.
+# the tag. The run uses the files of the tag, not the files of the branch that you choose. The
+# GitHub release of the tag must exist: the run uploads its files again and keeps its notes.
 name: release
 
 on:
-  push:
-    tags: ["v*.*.*"]
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag made by release-please, for example v0.7.0"
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -23,11 +31,11 @@ permissions:
 
 # One run for each tag. A release run is never cancelled by another run.
 concurrency:
-  group: release-${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 env:
-  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   publish:
@@ -44,6 +52,8 @@ jobs:
             description: "The aja operator: issues short-lived, exactly-scoped credentials in Kubernetes for approved access grants"
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The owner approves each release run here. The jobs of the matrix wait for it.
+    environment: release
     env:
       COMPONENT: ${{ matrix.component }}
       DESCRIPTION: ${{ matrix.description }}
@@ -56,7 +66,7 @@ jobs:
       attestations: write
     steps:
       - name: check the tag
-        # The tag is data from a push or from an input. This step checks its form before any
+        # The tag is data from an input. This step checks its form before any
         # other step uses it.
         run: |
           if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
@@ -244,41 +254,24 @@ jobs:
           CHART_DIGEST: ${{ steps.chart.outputs.digest }}
 
   release:
-    # The GitHub release. It is a separate job, so that only this job may write to the repository.
+    # The files of the GitHub release. It is a separate job, so that only this job may write to the repository.
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: refs/tags/${{ env.TAG }}
-          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-files-*
           merge-multiple: true
           path: dist
-      - name: create the release
-        # The notes are the section of this version in CHANGELOG.md. A run again of the same
-        # tag replaces the notes and the files of the release.
+      - name: upload the files to the release
+        # release-please made the release and its notes. This step only adds the files. A run
+        # again of the same tag replaces them. It fails when the release does not exist.
         run: |
-          VERSION="${TAG#v}"
-          awk -v v="$VERSION" '
-            /^## \[/ { if (on) exit; on = (index($0, "## [" v "]") == 1); next }
-            on { print }
-          ' CHANGELOG.md >notes.md
-          if ! grep -q '[^[:space:]]' notes.md; then
-            echo "The section $VERSION of CHANGELOG.md is empty" >&2
-            exit 1
-          fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --title "$TAG" --notes-file notes.md
-          else
-            gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md
-          fi
+          gh release upload "$TAG" dist/* --clobber
           {
             echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
             echo

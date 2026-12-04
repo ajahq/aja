@@ -13,7 +13,7 @@ When you change the workflow, change this page in the same commit.
 |---|---|
 | `test` | `gofmt`, `go vet` and `go test -race ./...` for the whole module (aja, `operator/`, `charts/`). Some tests run the browser scripts with `node` and the chart tests run `helm`. `AJA_REQUIRE_NODE=1` and `AJA_REQUIRE_HELM=1` make a missing tool fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with the runner's `xmlsec1`, an independent XML-DSig tool. The check passes the certificate with `--trusted-pem`, which works with xmlsec1 1.2 and 1.3 |
 | `clients` | Cross-compiles the four agent clients with `scripts/build-clients.sh`, so a broken cross-compile fails before a release |
-| `lint` | `staticcheck` |
+| `lint` | `go mod tidy` must not change `go.mod` or `go.sum`, and `staticcheck` |
 | `vuln` | `govulncheck`: fails on a known vulnerability that the code reaches |
 | `secrets` | `gitleaks` scans every file for secrets. See "Secret scan" |
 | `denylist` | `scripts/check-denylist.sh`: fails when a tracked file or file name holds a string of the Actions secret `DENYLIST`. It prints the file, the line and the first 3 characters of the match, never the string. A pull request from a fork has no access to the secret: the check then prints a notice and passes |
@@ -26,8 +26,16 @@ When you change the workflow, change this page in the same commit.
 | `fuzz` | Every `func Fuzz*` in `cmd`, `internal` and `operator`, 20 seconds each (`scripts/fuzz-smoke.sh`) |
 | `workflows` | `actionlint` on the workflow files |
 
-Every action in the workflows is pinned by its full commit SHA, with the version in a comment. The tool versions
+Every action in the workflows is pinned by its full commit SHA, with the version in a comment. Every container image that a workflow runs (`gitleaks`, Playwright, Terraform, the Python image for `cfn-lint`, `actionlint`) is pinned by the digest of its multi-arch index, with the tag in a comment. Dependabot (`.github/dependabot.yml`) proposes weekly, grouped updates for Go modules, actions and the Dockerfiles, with `chore(deps)` and `ci(deps)` titles. The tool versions
 (`helm`, `kind`, `kubectl`) are pinned, with a SHA-256, in `scripts/ci-tools.sh`.
+
+## Other workflows
+
+| Workflow | What it does |
+|---|---|
+| `pr-title` | The job `pr-title` fails when the title of a pull request is not a Conventional Commit (`amannn/action-semantic-pull-request`). The title becomes the squash commit, which release-please reads. Make it a required check of `main` |
+| `release-please` | On every push to `main`, opens or updates the Release PR (version, `CHANGELOG.md`, chart versions). When the Release PR is merged it makes the tag and the GitHub release and calls `release`. It uses the GitHub App `ajahq-publisher` (`RELEASE_APP_ID`, `RELEASE_APP_KEY`), so that CI runs on the Release PR |
+| `release` | Builds and publishes the images, charts and clients. Called by `release-please`, or started by hand to run a tag again. Its jobs use the environment `release` and wait for approval. See [releasing.md](releasing.md) |
 
 ## Run the checks locally
 
@@ -177,4 +185,4 @@ states, or browsers other than Chromium.
 
 ## Release
 
-A release is a tag `vX.Y.Z`. See [releasing.md](releasing.md).
+A release is made by release-please from the pull request titles. See [releasing.md](releasing.md).
