@@ -8,9 +8,10 @@
 # tracked file name. A hit prints the file, the line and the number of the string in the
 # list, never the string or the line. A file name that holds a string is not printed either.
 #
-# An empty DENYLIST fails, so a renamed or deleted secret cannot turn the check off. The one
-# exception is a pull request from a fork, which cannot read secrets: CI sets IS_FORK=true
-# and the check passes with a notice. The same check runs again on main after the merge.
+# An empty DENYLIST fails, so a renamed or deleted secret cannot turn the check off. The
+# exception is a pull request from a fork or from Dependabot, which cannot read Actions
+# secrets: CI sets NO_SECRETS=true and the check passes with a notice. The same check runs
+# again on main after the merge.
 set -eu
 cd "$(dirname "$0")/.."
 exec python3 - <<'EOF'
@@ -18,8 +19,8 @@ import os, subprocess, sys
 
 entries = [e.strip().lower() for e in os.environ.get("DENYLIST", "").split(",") if e.strip()]
 if not entries:
-    if os.environ.get("IS_FORK") == "true":
-        print("check-denylist: pull request from a fork, the secret is not available: skipped")
+    if os.environ.get("NO_SECRETS") == "true":
+        print("check-denylist: pull request from a fork or Dependabot, the secret is not available: skipped")
         sys.exit(0)
     sys.exit("check-denylist: FAIL: DENYLIST is empty. Set the Actions secret DENYLIST.")
 

@@ -17,7 +17,7 @@ titles. Nobody sets a version number, edits a changelog or pushes a tag by hand.
 3. The maintainer reads the Release PR, edits the notes in `CHANGELOG.md` if needed, and merges it when CI passes.
 4. release-please then makes the tag `vX.Y.Z` and the GitHub release with the notes, and calls the workflow `release`
    (`.github/workflows/release.yml`). Its jobs wait for the approval of the owner in the environment `release`
-   (one approval for the two image builds, one for the upload of the files). After the approval it builds and publishes
+   (one approval for the whole run). After the approval it builds and publishes
    the images, the charts and the clients, with provenance.
 
 To run the workflow `release` again (for example after a failed run), start it by hand (Actions, release, Run

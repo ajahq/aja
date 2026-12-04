@@ -137,7 +137,8 @@ jobs:
         run: scripts/check-denylist.sh
         env:
           DENYLIST: ${{ secrets.DENYLIST }}
-          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          # Pull requests from forks and from Dependabot cannot read Actions secrets.
+          NO_SECRETS: ${{ github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]' }}
 
   frontend:
     runs-on: ubuntu-latest

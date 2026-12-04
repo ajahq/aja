@@ -24,6 +24,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A new Go minor version is a deliberate change: go.mod, CI and both Dockerfiles move together.
+      - dependency-name: golang
+        update-types: [version-update:semver-major, version-update:semver-minor]
     commit-message:
       prefix: chore(deps)
     groups:
@@ -34,6 +38,10 @@ updates:
     directory: /operator
     schedule:
       interval: weekly
+    ignore:
+      # A new Go minor version is a deliberate change: go.mod, CI and both Dockerfiles move together.
+      - dependency-name: golang
+        update-types: [version-update:semver-major, version-update:semver-minor]
     commit-message:
       prefix: chore(deps)
     groups:

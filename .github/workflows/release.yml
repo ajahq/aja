@@ -4,8 +4,8 @@
 # the operator image for linux/amd64 and linux/arm64, publishes both images and both Helm charts
 # to ghcr.io/ajahq, signs all four with a build provenance attestation, and uploads the agent
 # clients to the GitHub release. Each image has an SBOM attestation too. Both components have the
-# version of the tag. Every job that publishes waits for the approval of the owner in the
-# environment "release".
+# version of the tag. The publish jobs wait for one approval of the owner in the environment
+# "release".
 #
 # To run a release again, start this workflow by hand (Actions, release, Run workflow) and enter
 # the tag. The run uses the files of the tag, not the files of the branch that you choose. The
@@ -60,7 +60,7 @@ jobs:
       IMAGE: ghcr.io/ajahq/${{ matrix.component }}
       CHART: ghcr.io/ajahq/charts/${{ matrix.component }}
     permissions:
-      contents: read
+      contents: write # upload the files to the GitHub release
       packages: write
       id-token: write
       attestations: write
@@ -191,11 +191,6 @@ jobs:
             (cd dist/release && sha256sum -c SHA256SUMS)
           fi
           ls -l dist/release
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-files-${{ matrix.component }}
-          path: dist/release/
-          if-no-files-found: error
       - name: install helm
         # The same pinned release and checksum as the ci workflow (scripts/ci-tools.sh).
         run: |
@@ -224,6 +219,14 @@ jobs:
           subject-name: ${{ env.CHART }}
           subject-digest: ${{ steps.chart.outputs.digest }}
           push-to-registry: true
+      - name: upload the files to the release
+        # release-please made the release and its notes. This step only adds the files of this
+        # component, after its image and chart are published. A run again of the same tag replaces
+        # them. It fails when the release does not exist.
+        run: gh release upload "$TAG" dist/release/* --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
       - name: summary
         run: |
           {
@@ -253,34 +256,3 @@ jobs:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           CHART_DIGEST: ${{ steps.chart.outputs.digest }}
 
-  release:
-    # The files of the GitHub release. It is a separate job, so that only this job may write to the repository.
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: release
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: release-files-*
-          merge-multiple: true
-          path: dist
-      - name: upload the files to the release
-        # release-please made the release and its notes. This step only adds the files. A run
-        # again of the same tag replaces them. It fails when the release does not exist.
-        run: |
-          gh release upload "$TAG" dist/* --clobber
-          {
-            echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
-            echo
-            echo 'Verify a client:'
-            echo
-            echo '```sh'
-            echo "gh attestation verify aja-linux-amd64 --owner ajahq"
-            echo '```'
-          } >>"$GITHUB_STEP_SUMMARY"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
