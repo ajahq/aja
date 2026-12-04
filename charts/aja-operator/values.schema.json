@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "trust": {
+      "type": "object",
+      "properties": {
+        "cluster": {"type": "string"},
+        "rp_id": {"type": "string"},
+        "origin": {"type": "string"},
+        "identity_namespace": {"type": "string"},
+        "required_approvals": {"type": "integer", "minimum": 1},
+        "max_ttl_seconds": {"type": "integer", "minimum": 1},
+        "maxApprovalWindowSeconds": {"type": "integer", "minimum": 60, "maximum": 86400},
+        "api_server": {"type": "string"},
+        "approvers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "credential_id", "public_key_spki", "alg"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "credential_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 1400},
+              "public_key_spki": {"type": "string", "minLength": 1},
+              "alg": {"type": "integer", "enum": [-7, -8]}
+            }
+          }
+        },
+        "namespaces": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "serviceAccount": {
+          "type": "object",
+          "properties": {
+            "create": {"type": "boolean"},
+            "createTokenSecret": {"type": "boolean"},
+            "name": {"type": "string"},
+            "namespace": {"type": "string"}
+          }
+        }
+      }
+    },
+    "identityNamespace": {
+      "type": "object",
+      "properties": {"lockdown": {"type": "boolean"}}
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "apiServerCIDRs": {"type": "array", "items": {"type": "string"}},
+        "apiServerPorts": {"type": "array", "items": {"type": "integer"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: aja-operator
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - aja.dev
+    resources:
+      - accessgrants
+    # The controller polls (list) on an interval; it never watches.
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - aja.dev
+    resources:
+      - accessgrants/status
+    # Status is written with a merge patch only.
+    verbs:
+      - patch

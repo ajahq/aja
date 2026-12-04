@@ -1,0 +1,61 @@
+{{- if .Values.client.enabled }}
+{{- if not .Values.client.serviceAccount.name }}
+{{- fail "client.serviceAccount.name is required when client.enabled is true" }}
+{{- end }}
+{{- $ns := include "aja-operator.clientNamespace" . }}
+{{- if .Values.client.serviceAccount.create }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.client.serviceAccount.name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+{{- if .Values.client.serviceAccount.createTokenSecret }}
+---
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/service-account-token
+metadata:
+  name: {{ .Values.client.serviceAccount.name }}-token
+  namespace: {{ $ns }}
+  annotations:
+    kubernetes.io/service-account.name: {{ .Values.client.serviceAccount.name }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+{{- end }}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: aja-operator-client
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - aja.dev
+    resources:
+      - accessgrants
+    verbs:
+      - create
+      - get
+      - list
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: aja-operator-client
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: aja-operator-client
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.client.serviceAccount.name }}
+    namespace: {{ $ns }}
+{{- end }}

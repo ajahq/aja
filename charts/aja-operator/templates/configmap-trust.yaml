@@ -1,0 +1,15 @@
+{{- /*
+The trust document. maxApprovalWindowSeconds is the operator's own cap on the
+approval window; it is rendered into the document as max_approval_window_seconds.
+*/ -}}
+{{- $window := int (default 3600 (default .Values.trust.max_approval_window_seconds .Values.trust.maxApprovalWindowSeconds)) }}
+{{- $trust := merge (dict "max_approval_window_seconds" $window) (omit .Values.trust "maxApprovalWindowSeconds" "max_approval_window_seconds") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aja-operator-trust
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+data:
+  trust.json: {{ $trust | toJson | quote }}

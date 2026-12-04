@@ -85,7 +85,7 @@ Approval may also come from an allow rule (narrow, short, limited in use) or fro
 
 ### Kubernetes (kind and Helm)
 
-Run aja-server and aja-operator in a local kind cluster, approve a first Kubernetes grant with your passkey and watch it expire. You need Docker, kind, Helm, kubectl and [mkcert](https://github.com/FiloSottile/mkcert) (passkeys need a trusted `https://localhost`).
+Run aja-server and aja-operator in a local kind cluster, approve a first Kubernetes grant with your passkey and watch it expire. You need Docker, kind, Helm, kubectl, openssl and [mkcert](https://github.com/FiloSottile/mkcert) (passkeys need a trusted `https://localhost`).
 
 ```bash
 git clone https://github.com/ajahq/aja && cd aja
@@ -94,9 +94,20 @@ deploy/quickstart/kind.sh              # cluster, aja-server and a TLS proxy; pr
 deploy/quickstart/kind.sh --operator   # aja-operator, trusting your passkey
 ```
 
-An agent then requests `get` and `list` on pods in a demo namespace for 10 minutes. You approve with the passkey. The agent uses its token. At the expiry, the operator removes the ServiceAccount, Role and RoleBinding. [docs/quickstart-kubernetes.md](docs/quickstart-kubernetes.md) has every step. `deploy/quickstart/verify.sh` runs all of it, with a virtual passkey, on a throwaway cluster.
+An agent then requests `get` and `list` on pods in a demo namespace for 10 minutes. You approve with the passkey. The agent uses its token. At the expiry, the operator removes the ServiceAccount, Role and RoleBinding. [docs/quickstart-kubernetes.md](docs/quickstart-kubernetes.md) has every step. By hand it takes about 15 minutes, 10 of them to wait for the expiry. `deploy/quickstart/verify.sh` runs all of it, with a virtual passkey, on a throwaway cluster (read the guide first: it pulls a large image and deletes a cluster of its own name).
 
-The Helm charts are the primary install path. The server chart is `deploy/helm/aja-server`. The operator chart is `deploy/helm/aja-operator` in the [aja-operator](https://github.com/ajahq/aja-operator) repository. For a real install, read the chart READMEs. Images: `ghcr.io/ajahq/aja-server` and `ghcr.io/ajahq/aja-operator`.
+The Helm charts are the primary install path. Both are in this repository and are published to GitHub Container Registry:
+
+```bash
+helm install aja-server   oci://ghcr.io/ajahq/charts/aja-server   --version X.Y.Z --namespace aja-system --create-namespace -f my-values.yaml
+helm install aja-operator oci://ghcr.io/ajahq/charts/aja-operator --version X.Y.Z --namespace aja-system -f trust-values.yaml
+```
+
+Replace `X.Y.Z` with a release from the [releases page](https://github.com/ajahq/aja/releases). There is no `latest` tag. The images are `ghcr.io/ajahq/aja-server` and `ghcr.io/ajahq/aja-operator`. For a real install, read the chart READMEs in [charts/aja-server](charts/aja-server/README.md) and [the operator guide](docs/operator.md).
+
+### Agent clients
+
+Each [release on GitHub](https://github.com/ajahq/aja/releases) has the `aja` command for linux and macOS (amd64 and arm64), a `SHA256SUMS` file to check the downloads, and the SBOM of the server image. A running server also offers the clients at `/download/install.sh`. Verify a download with `sha256sum -c SHA256SUMS` or `gh attestation verify aja-linux-amd64 --owner ajahq`.
 
 ### Docker Compose (one machine)
 
@@ -113,10 +124,11 @@ The output has a setup link, `http://localhost:8740/setup?token=...`. Open it in
 ### Build from source
 
 ```bash
-go build -mod=vendor ./cmd/aja
+go build ./cmd/aja                  # the server and the agent command
+go build ./operator/cmd/aja-operator   # the Kubernetes operator
 ```
 
-The Go module is `github.com/ajahq/aja`.
+There is one Go module, `github.com/ajahq/aja`, for both programs.
 
 <p align="center">
   <picture>
@@ -140,16 +152,18 @@ The Go module is `github.com/ajahq/aja`.
 - **OIDC sign-in.** Sign-in with an OIDC provider. Sign-in grants no approval power: only a passkey approves.
 - **MCP server and CLI.** `aja mcp` and the `aja` command let an agent request access.
 
-## Compatibility with aja-operator
+## Repository layout
 
-aja and [aja-operator](https://github.com/ajahq/aja-operator) have their own version numbers. The only contract between them is the signed grant format and the `AccessGrant` resource. A pair that does not match fails closed: the operator rejects the grant and no access is made.
+aja and its Kubernetes operator are released together from this repository, with one version number.
 
-| aja | aja-operator | Grant format |
-|---|---|---|
-| 0.4.4 and later | 0.2.0 and later | `aja/k8s-grant/4` |
-| 0.4.3 and earlier | 0.1.x | `aja/k8s-grant/3` |
-
-The supported pair is the latest aja with the latest aja-operator. CI tests this pair. When the operator does not accept the grant format, the request fails with `operator_rejected:unsupported_grant_version`. Upgrade the operator.
+| Path | Content |
+|---|---|
+| `cmd/aja`, `internal/` | The aja server and the `aja` agent command (one binary) |
+| `operator/` | aja-operator: its code (`cmd/`, `internal/`), `Dockerfile` and the [history of its releases before it joined this repository](operator/CHANGELOG.md) |
+| `charts/aja-server`, `charts/aja-operator` | The Helm charts, and the chart render tests |
+| `deploy/` | Quick start (kind), Docker Compose, AWS files, Grafana dashboard |
+| `docs/` | Documentation for contributors and the [operator guide](docs/operator.md) |
+| `e2e/`, `scripts/` | Browser tests, and the scripts that CI runs |
 
 ## Documentation
 
@@ -164,6 +178,7 @@ The supported pair is the latest aja with the latest aja-operator. CI tests this
 | [docs/identity.md](docs/identity.md) | Passkeys, sign-in, sessions, agent enrollment |
 | [docs/api.md](docs/api.md) | HTTP routes, audit events, error codes |
 | [docs/ci.md](docs/ci.md), [docs/releasing.md](docs/releasing.md) | CI jobs and release steps |
+| [docs/operator.md](docs/operator.md) | Install aja-operator: values, trust values and checks |
 | [docs/web-ui-and-deploy.md](docs/web-ui-and-deploy.md) | Web UI and chart notes for contributors |
 
 The user documentation is part of the server. aja serves it at `/docs`. Its source is `internal/server/docs_templates.html`.

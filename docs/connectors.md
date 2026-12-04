@@ -197,7 +197,7 @@ chmod 600 /etc/aja/token
 ```
 
 Set `token_file` to `/etc/aja/token`. The token does not expire until you delete the Secret. The
-`aja-operator` program (a separate repository) holds the rights to create roles.
+`aja-operator` program (in `operator/`) holds the rights to create roles.
 
 1. A person approves with a passkey. An agent decision gives 403 `operator_needs_passkey`. A matching allow rule gives
    403 `allow_not_supported_in_operator_mode`. Allow rules and

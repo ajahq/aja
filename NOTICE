@@ -4,5 +4,5 @@ Copyright 2026 Graham Moore
 This product includes software developed by Graham Moore.
 
 Licensed under the Apache License, Version 2.0. See the file LICENSE.
-The Go modules in the vendor directory have their own licences. Each
-module keeps its licence file in its vendor directory.
+The Go modules that aja uses have their own licences. Each module
+keeps its licence file in its own source.

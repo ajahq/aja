@@ -1,7 +1,8 @@
-# The release of the public repository (docs/releasing.md). A tag vX.Y.Z builds the server
-# image for linux/amd64 and linux/arm64, publishes the image and the Helm chart to ghcr.io/ajahq,
-# signs both with a build provenance attestation, and creates the GitHub release with the agent
-# clients. The image has an SBOM attestation too.
+# The release of aja and aja-operator (docs/releasing.md). A tag vX.Y.Z builds the server image
+# and the operator image for linux/amd64 and linux/arm64, publishes both images and both Helm
+# charts to ghcr.io/ajahq, signs all four with a build provenance attestation, and creates the
+# GitHub release with the agent clients. Each image has an SBOM attestation too. Both components
+# have the version of the tag.
 #
 # To run a release again, start this workflow by hand (Actions, release, Run workflow) and enter
 # the tag. The run uses the files of the tag, not the files of the branch that you choose.
@@ -27,13 +28,27 @@ concurrency:
 
 env:
   TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-  IMAGE: ghcr.io/ajahq/aja-server
-  CHART: ghcr.io/ajahq/charts/aja-server
 
 jobs:
   publish:
+    # One run for each component: the server (with the agent clients) and the operator.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: aja-server
+            dockerfile: Dockerfile
+            description: "The aja server: short-lived, approved access for AI agents"
+          - component: aja-operator
+            dockerfile: operator/Dockerfile
+            description: "The aja operator: issues short-lived, exactly-scoped credentials in Kubernetes for approved access grants"
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      COMPONENT: ${{ matrix.component }}
+      DESCRIPTION: ${{ matrix.description }}
+      IMAGE: ghcr.io/ajahq/${{ matrix.component }}
+      CHART: ghcr.io/ajahq/charts/${{ matrix.component }}
     permissions:
       contents: read
       packages: write
@@ -55,10 +70,10 @@ jobs:
           persist-credentials: false
       - name: the tag matches the chart and the changelog
         run: |
-          CV=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' deploy/helm/aja-server/Chart.yaml)
-          AV=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' deploy/helm/aja-server/Chart.yaml)
+          CV=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' "charts/$COMPONENT/Chart.yaml")
+          AV=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' "charts/$COMPONENT/Chart.yaml")
           if [ "$CV" != "$VERSION" ] || [ "$AV" != "$VERSION" ]; then
-            echo "tag $VERSION, Chart.yaml version $CV, appVersion $AV: they must be equal" >&2
+            echo "tag $VERSION, charts/$COMPONENT/Chart.yaml version $CV, appVersion $AV: they must be equal" >&2
             exit 1
           fi
           if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
@@ -73,8 +88,8 @@ jobs:
           created=$(TZ=UTC git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)
           fields=$(mktemp)
           cat >"$fields" <<EOF
-          org.opencontainers.image.title=aja-server
-          org.opencontainers.image.description=The aja server: short-lived, approved access for AI agents
+          org.opencontainers.image.title=$COMPONENT
+          org.opencontainers.image.description=$DESCRIPTION
           org.opencontainers.image.source=https://github.com/ajahq/aja
           org.opencontainers.image.url=https://github.com/ajahq/aja
           org.opencontainers.image.documentation=https://github.com/ajahq/aja/tree/main/docs
@@ -106,6 +121,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
@@ -141,7 +157,8 @@ jobs:
           sbom-path: sbom.spdx.json
           push-to-registry: true
       - name: build the agent clients
-        # The clients in the image, from the same build (the layers are in the cache).
+        # The clients in the server image, from the same build (the layers are in the cache).
+        if: matrix.component == 'aja-server'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -151,22 +168,26 @@ jobs:
           provenance: false
           sbom: false
       - name: attest the build provenance of the clients
+        if: matrix.component == 'aja-server'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist/clients/SHA256SUMS
       - name: collect the release files
         run: |
           mkdir -p dist/release
-          cp dist/clients/aja-* dist/clients/SHA256SUMS dist/release/
-          cp sbom.spdx.json "dist/release/aja-server-$VERSION.spdx.json"
-          (cd dist/release && sha256sum -c SHA256SUMS && ls -l)
+          cp sbom.spdx.json "dist/release/$COMPONENT-$VERSION.spdx.json"
+          if [ "$COMPONENT" = aja-server ]; then
+            cp dist/clients/aja-* dist/clients/SHA256SUMS dist/release/
+            (cd dist/release && sha256sum -c SHA256SUMS)
+          fi
+          ls -l dist/release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-files
+          name: release-files-${{ matrix.component }}
           path: dist/release/
           if-no-files-found: error
       - name: install helm
-        # The same pinned release and checksum as the public ci workflow.
+        # The same pinned release and checksum as the ci workflow (scripts/ci-tools.sh).
         run: |
           curl -fsSL -o helm.tgz https://get.helm.sh/helm-v3.20.0-linux-amd64.tar.gz
           echo "dbb4c8fc8e19d159d1a63dda8db655f9ffa4aac1b9a6b188b34a40957119b286  helm.tgz" | sha256sum -c -
@@ -179,8 +200,8 @@ jobs:
         run: |
           printf '%s' "$GITHUB_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
           mkdir -p dist
-          helm package deploy/helm/aja-server --destination dist
-          helm push "dist/aja-server-$VERSION.tgz" oci://ghcr.io/ajahq/charts 2>&1 | tee push.log
+          helm package "charts/$COMPONENT" --destination dist
+          helm push "dist/$COMPONENT-$VERSION.tgz" oci://ghcr.io/ajahq/charts 2>&1 | tee push.log
           DIGEST=$(sed -n 's/^Digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' push.log | tail -n 1)
           [ -n "$DIGEST" ] || { echo "no digest in the output of helm push" >&2; exit 1; }
           echo "digest=$DIGEST" >>"$GITHUB_OUTPUT"
@@ -196,7 +217,7 @@ jobs:
       - name: summary
         run: |
           {
-            echo "## aja $VERSION"
+            echo "## $COMPONENT $VERSION"
             echo
             echo "Image: \`$IMAGE:$VERSION\`"
             echo
@@ -236,7 +257,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-files
+          pattern: release-files-*
+          merge-multiple: true
           path: dist
       - name: create the release
         # The notes are the section of this version in CHANGELOG.md. A run again of the same

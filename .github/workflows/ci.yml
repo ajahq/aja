@@ -1,5 +1,6 @@
-# CI of the public repository, on GitHub Actions. It is a small copy of the checks
-# that matter for a change; the full internal CI stays on the maintainer's Gitea.
+# CI of aja and aja-operator (one repository). Every job is a required check of main: the
+# job names below are the names of the checks. docs/ci.md says what each job checks and
+# how to run it on your computer.
 name: ci
 
 on:
@@ -14,60 +15,261 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # One place for the Go version: the latest patch release of the minor version of go.mod.
+  GO_VERSION: "1.26"
+  NODE_VERSION: "22"
+  # Pinned by digest: the image is the tag v8.21.2.
+  GITLEAKS_IMAGE: zricethezav/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.64.1-noble
+  PLAYWRIGHT_VERSION: "1.64.1"
+
 jobs:
   test:
+    # gofmt, vet and the tests of the whole module: aja, the chart render tests and the operator.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: actions/setup-go@v5.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version-file: go.mod
-          cache: true
-      - uses: actions/setup-node@v4.4.0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # The browser-script tests in internal/server run the static JS under node.
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
+      - name: install helm
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/bin" helm
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: gofmt
-        run: test -z "$(gofmt -l cmd internal)"
+        run: test -z "$(gofmt -l cmd internal operator charts scripts e2e tools deploy)"
       - name: go vet
         run: go vet ./...
       - name: go test
-        # AJA_REQUIRE_NODE makes a missing node fail the run instead of skipping tests.
+        # AJA_REQUIRE_NODE and AJA_REQUIRE_HELM make a missing node or helm fail the run
+        # instead of skipping the tests that need them.
         run: go test -race ./...
         env:
-          GOFLAGS: -mod=vendor
           AJA_REQUIRE_NODE: "1"
+          AJA_REQUIRE_HELM: "1"
+      - name: saml signature (xmlsec1)
+        # An independent XML-DSig implementation (xmlsec1) verifies the SAML assertion
+        # aja signs, so its canonicalisation does not rest on one library agreeing with itself.
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xmlsec1 >/dev/null
+          xmlsec1 --version
+          AJA_XMLSEC=1 go test -count=1 -run TestAssertionXMLSec -v ./internal/connector/aws/
+
+  clients:
+    # Cross-compiles the four agent clients with the script that the Dockerfile uses, so a
+    # broken cross-compile fails before a release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: cross-compile the clients
+        run: |
+          sh scripts/build-clients.sh "$RUNNER_TEMP/clients" dev
+          cd "$RUNNER_TEMP/clients"
+          sha256sum -c SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" = 4
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
+
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: gitleaks
         # The container image, not gitleaks-action (which needs a licence for organisations).
-        run: docker run --rm -v "$PWD":/src:ro -w /src zricethezav/gitleaks:v8.21.2 dir . --config .gitleaks.toml --redact --no-banner
+        # Scans the files of the checkout with the rules and the allowlist of .gitleaks.toml.
+        run: docker run --rm -v "$PWD":/src -w /src "$GITLEAKS_IMAGE" detect --no-git --source . --config .gitleaks.toml --redact --no-banner
 
-  operator-compat:
-    # The Kubernetes quick start check with aja built from this commit and the latest
-    # released aja-operator. Enable once ghcr.io/ajahq images are published.
-    if: false
+  denylist:
+    # Fails when a tracked file or file name holds a string that must never be public. The
+    # strings are in the secret DENYLIST. An empty secret fails, except on a pull request from
+    # a fork, which cannot read secrets: that passes with a notice and the check runs again on main.
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4.2.2
-      - name: the latest released aja-operator
-        # The image and the chart of that release, from ghcr.io. kind.sh --build builds
-        # the operator image from AJA_OPERATOR_SRC: here that is a directory with a
-        # Dockerfile that only names the release image.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: denylist
+        run: scripts/check-denylist.sh
+        env:
+          DENYLIST: ${{ secrets.DENYLIST }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: node --check
+        run: for f in internal/server/static/*.js; do node --check "$f" || exit 1; done
+      - name: no new task-ID comments
+        run: sh scripts/check-task-ids.sh
+      - name: eslint
+        run: npx -y eslint@9.17.0 .
+      - name: prettier
+        run: npx -y prettier@3.4.2 --check "internal/server/static/**/*.{js,css}"
+
+  e2e:
+    # Browser tests (Playwright, Chromium). The server is built here; the tests run in the
+    # official Playwright image, with the server started inside the same container.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: build the server
+        run: CGO_ENABLED=0 go build -buildvcs=false -o e2e/bin/aja ./cmd/aja
+      - name: browser tests
         run: |
-          OP=$(git ls-remote --tags --refs https://github.com/ajahq/aja-operator 'v*' |
-            sed -n 's|.*refs/tags/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
-          test -n "$OP"
-          echo "aja-operator $OP"
-          mkdir -p "$RUNNER_TEMP/operator-src" "$RUNNER_TEMP/operator-chart"
-          printf 'FROM ghcr.io/ajahq/aja-operator:%s\n' "$OP" >"$RUNNER_TEMP/operator-src/Dockerfile"
-          helm pull oci://ghcr.io/ajahq/charts/aja-operator --version "$OP" --untar --untardir "$RUNNER_TEMP/operator-chart"
+          docker run --rm --ipc=host -v "$PWD":/src -w /src \
+            -e CI=true -e AJA_E2E_BIN=/src/e2e/bin/aja \
+            -e "PLAYWRIGHT_VERSION=$PLAYWRIGHT_VERSION" "$PLAYWRIGHT_IMAGE" sh -c '
+              set -e
+              npm install --prefix /tmp/pw --no-audit --no-fund "@playwright/test@$PLAYWRIGHT_VERSION"
+              export NODE_PATH=/tmp/pw/node_modules
+              e2e/start.sh
+              /tmp/pw/node_modules/.bin/playwright test -c e2e/playwright.config.js
+            '
+      - name: keep the screenshots and traces of a failed run
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures
+          path: |
+            e2e/test-results
+            e2e/.run/server.log
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: terraform fmt
+        run: docker run --rm -v "$PWD/deploy/aws/terraform":/w -w /w hashicorp/terraform:1.9.8 fmt -check -recursive
+      - name: terraform validate
+        run: docker run --rm -v "$PWD/deploy/aws/terraform":/w -w /w/examples/single-account --entrypoint sh hashicorp/terraform:1.9.8 -c 'terraform init -backend=false && terraform validate'
+      - name: cfn-lint
+        run: docker run --rm -v "$PWD/deploy/aws/cloudformation":/t -w /t python:3.12-slim sh -c 'pip install -q cfn-lint==1.22.3 && cfn-lint aja-saml-provider.yaml aja-target-role.yaml'
+
+  charts:
+    # helm lint and template of both charts, the checks that a bad render must fail with a clear
+    # message, and the chart render tests (the Go tests in charts/).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: install helm
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/bin" helm
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      - name: lint and render both charts
+        run: scripts/check-charts.sh
+      - name: chart render tests
+        run: go test -count=1 ./charts/
+        env:
+          AJA_REQUIRE_HELM: "1"
+
+  chart-install:
+    # Installs the server chart into a throwaway kind cluster and checks that the server
+    # starts. The charts job only renders; this finds what only Kubernetes shows (mount
+    # modes and owners, a projected token, the NetworkPolicy). See docs/ci.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install helm
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/bin" helm
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      - name: install test
+        run: scripts/chart-install-test.sh
+
+  quickstart:
+    # The Kubernetes quick start, end to end (deploy/quickstart/verify.sh): a kind cluster,
+    # aja-server and aja-operator built from this checkout, a virtual passkey that approves a
+    # request, and a check that the token has the approved access only and that it ends.
+    # About 15 minutes. It tests that the server and the operator of one commit work together.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install helm, kind and kubectl
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/bin" helm kind kubectl
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: quick start check
         run: deploy/quickstart/verify.sh --build
-        env:
-          AJA_OPERATOR_SRC: ${{ runner.temp }}/operator-src
-          AJA_OPERATOR_CHART: ${{ runner.temp }}/operator-chart/aja-operator
+
+  fuzz:
+    # Every `func Fuzz*` in cmd, internal and operator, 20 seconds each.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: fuzz
+        run: scripts/fuzz-smoke.sh
+
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD":/src -w /src rhysd/actionlint:1.7.12 -color

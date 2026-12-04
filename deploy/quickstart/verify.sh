@@ -9,7 +9,7 @@
 #
 #   deploy/quickstart/verify.sh [--build] [--keep] [--name NAME] [--port PORT]
 #
-#   --build   build the images from AJA_SRC and AJA_OPERATOR_SRC (see kind.sh)
+#   --build   build the server and operator images from this checkout (see kind.sh)
 #   --keep    keep the cluster at the end (the default deletes it)
 #   --name    the cluster name (default aja-qs-verify). The script deletes a
 #             cluster of this name first, so use a name that no one else uses.

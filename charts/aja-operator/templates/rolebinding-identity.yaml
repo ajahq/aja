@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aja-operator
+  namespace: {{ .Values.trust.identity_namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: aja-operator
+subjects:
+  - kind: ServiceAccount
+    name: aja-operator
+    namespace: {{ .Release.Namespace }}

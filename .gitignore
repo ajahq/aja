@@ -11,4 +11,3 @@ __pycache__/
 # chart install test (scripts/chart-install-test.sh)
 /.ci-bin/
 /.ci-chart.*/
-/.ci-compat/

@@ -1,7 +1,7 @@
 # Web UI rules and deployment
 
 This page is for people who change the embedded web UI (`internal/server/static/`,
-`ui_templates.html`) or the Helm chart (`deploy/helm/aja-server`). For routes, see [api.md](api.md).
+`ui_templates.html`) or the Helm chart (`charts/aja-server`). For routes, see [api.md](api.md).
 
 ## 1. Web UI
 
@@ -93,10 +93,10 @@ is the first section of `/site`. Both are empty: other scripts fill them.
 - The agent text on the approval page (command, names, reason) is shown as text typed by the agent. The scope
   rows come from the validated grant.
 
-## 2. Helm chart and operations (`deploy/helm/aja-server`)
+## 2. Helm chart and operations (`charts/aja-server`)
 
 The chart, the health endpoints, the metrics and backups are described for deployers in the in-app docs
-(`/docs/install`, `/docs/operations`, `/docs/backup-restore`, `/docs/monitoring`, `/docs/configuration`). The chart README (`deploy/helm/aja-server/README.md`) lists
+(`/docs/install`, `/docs/operations`, `/docs/backup-restore`, `/docs/monitoring`, `/docs/configuration`). The chart README (`charts/aja-server/README.md`) lists
 every value. Facts that matter for the code:
 
 - The Deployment has `replicas: 1` in the template (it is not a value) and the `Recreate` strategy. aja has one writer to
@@ -110,7 +110,7 @@ every value. Facts that matter for the code:
   The event counters are fed by the audit log.
 - The backup CronJob is `templates/backup-cronjob.yaml` (a `tar` of the state volume).
 
-Chart tests: `deploy/helm/chart1_test.go`, `chart2_test.go`, `chart4_test.go`. CI renders the chart with
+Chart tests: the `*_test.go` files in `charts/`. `scripts/check-charts.sh` (the CI job `charts`) renders the chart with
 `ci/values-minimal.yaml`, `ci/values-full.yaml` and `ci/values-aws.yaml`, and checks that the chart README names
 every top-level value. When you add a value, update `values.yaml`, `values.schema.json`, the README and the
 templates together.

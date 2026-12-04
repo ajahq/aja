@@ -1147,7 +1147,7 @@ globalThis.__state = "failed";
 globalThis.__inbox = { pending: [], recent: [{
   id: "req-1", agent: "worker-1", kind: "k8s", state: "failed",
   fail_error: "operator_rejected:unsupported_grant_version",
-  fail_message: "The aja-operator in cluster prod does not accept the grant format that this aja sends (aja/k8s-grant/4). Upgrade the operator; see the compatibility table in the README.",
+  fail_message: "The aja-operator in cluster prod does not accept the grant format that this aja sends (aja/k8s-grant/4). Upgrade the operator to the version of this aja: they are released together.",
   ttl_seconds: 900, reason: "x", created_at: 1700000000, decided_by: "gracie",
   decided_at: 1700000100, risk: "medium", can_approve: false, requirements: [], approvals: [],
 }] };

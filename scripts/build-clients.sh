@@ -12,7 +12,7 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
 	os=${target%/*}
 	arch=${target#*/}
 	echo "build $os/$arch"
-	CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -mod=vendor -buildvcs=false -trimpath \
+	CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath \
 		-ldflags="-s -X main.version=${version}" -o "$out/aja-$os-$arch" ./cmd/aja
 done
 (cd "$out" && sha256sum aja-linux-amd64 aja-linux-arm64 aja-darwin-amd64 aja-darwin-arm64 >SHA256SUMS)

@@ -1,10 +1,11 @@
-# The image is built from cmd/, internal/, vendor/ and deploy/aws/ (embedded docs) only.
+# The images are built from go.mod, cmd/, internal/, operator/ and deploy/aws/ (embedded docs) only.
+# The server image is built from this Dockerfile, the operator image from operator/Dockerfile.
 *
 !go.mod
 !go.sum
 !cmd/
 !internal/
-!vendor/
+!operator/
 !deploy/aws/
 !scripts/build-clients.sh
 deploy/aws/**/.terraform

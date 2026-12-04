@@ -1,0 +1,39 @@
+{{- include "aja-operator.validate" . }}
+{{- if .Values.networkPolicy.enabled }}
+{{- if not .Values.networkPolicy.apiServerCIDRs }}
+{{- fail "networkPolicy.apiServerCIDRs is required when networkPolicy.enabled is true: without it the policy allows DNS only and the operator cannot reach the API server (set it to the kubernetes Service IP and the API server endpoints, or set networkPolicy.enabled=false)" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aja-operator.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aja-operator.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aja-operator.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  # Ingress: only the health port, from any source (the kubelet probes from
+  # the node address, which no selector can match). Nothing else listens.
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8081}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        {{- range .Values.networkPolicy.apiServerCIDRs }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports:
+        {{- range .Values.networkPolicy.apiServerPorts }}
+        - {protocol: TCP, port: {{ . }}}
+        {{- end }}
+{{- end }}

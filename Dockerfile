@@ -3,7 +3,7 @@
 FROM --platform=$BUILDPLATFORM golang:1.26.11 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
-COPY vendor ./vendor
+RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 # deploy/aws holds the Terraform and CloudFormation files the docs embed.
@@ -17,7 +17,7 @@ RUN sh scripts/build-clients.sh /clients "${VERSION}"
 # The server binary, for the target platform. An empty TARGETARCH (a builder that does not
 # set it) builds for the build host.
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -mod=vendor -trimpath -ldflags="-s -X main.version=${VERSION}" -o /aja ./cmd/aja
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -X main.version=${VERSION}" -o /aja ./cmd/aja
 
 # Only the clients, for `docker build --target clients --output`: the release workflow
 # attaches them to the GitHub release.

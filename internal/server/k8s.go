@@ -1897,7 +1897,7 @@ func operatorFailMessage(rec *request) string {
 	}
 	m := "The aja-operator in cluster " + rec.k8sGrant.Cluster +
 		" does not accept the grant format that this aja sends (" + grant.K8sGrantVersion4 +
-		"). Upgrade the operator; see the compatibility table in the README."
+		"). Upgrade the operator to the version of this aja: they are released together."
 	if rec.failDetail != nil && *rec.failDetail != "" {
 		m += " The operator says: " + *rec.failDetail + "."
 	}

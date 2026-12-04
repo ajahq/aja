@@ -1,9 +1,9 @@
 # CI
 
-CI runs the same checks that you can run on your own computer. The public repository runs them with
-[.github/workflows/ci.yml](../.github/workflows/ci.yml). The workflow runs on every push to a branch, on every
-pull request and on every tag `v*`. A newer run of the same ref cancels the older run. Tag runs are never
-cancelled. The Go tools run in a `golang` container. The repository vendors its dependencies (`-mod=vendor`).
+CI runs the same checks that you can run on your own computer. GitHub Actions runs them with
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) on every pull request and on every push to `main`. A newer run
+of the same ref cancels the older run. The workflow covers the whole repository: aja, aja-operator and both charts.
+Every job is a required check of `main`, and the job name is the check name.
 
 When you change the workflow, change this page in the same commit.
 
@@ -11,37 +11,37 @@ When you change the workflow, change this page in the same commit.
 
 | Job | What it checks and why |
 |---|---|
-| `test` | `gofmt`, `go vet` and `go test -race ./...`. Some tests run the browser scripts with `node`. `AJA_REQUIRE_NODE=1` makes a missing `node` fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with `xmlsec1`, an independent XML-DSig tool |
+| `test` | `gofmt`, `go vet` and `go test -race ./...` for the whole module (aja, `operator/`, `charts/`). Some tests run the browser scripts with `node` and the chart tests run `helm`. `AJA_REQUIRE_NODE=1` and `AJA_REQUIRE_HELM=1` make a missing tool fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with the runner's `xmlsec1`, an independent XML-DSig tool. The check passes the certificate with `--trusted-pem`, which works with xmlsec1 1.2 and 1.3 |
 | `clients` | Cross-compiles the four agent clients with `scripts/build-clients.sh`, so a broken cross-compile fails before a release |
 | `lint` | `staticcheck` |
 | `vuln` | `govulncheck`: fails on a known vulnerability that the code reaches |
 | `secrets` | `gitleaks` scans every file for secrets. See "Secret scan" |
-| `js` | `node --check` on every script in `internal/server/static/` |
-| `frontend` | `scripts/check-task-ids.sh`, `eslint` and `prettier` |
-| `iac` | `terraform fmt`, `terraform validate` and `cfn-lint` on the files in `deploy/aws` |
-| `chart` | `helm lint` and `helm template` with each `ci/values-*.yaml`, the chart render tests, and a check that the chart README names every top-level key of `values.yaml` |
-| `chart-install` | Installs the chart into a throwaway `kind` cluster. See "Chart install test" |
-| `operator-compat` | Runs the Kubernetes quick start check (`deploy/quickstart/verify.sh`) with aja built from this commit and the latest released aja-operator. It takes about 15 minutes. See "Operator compatibility test" |
+| `denylist` | `scripts/check-denylist.sh`: fails when a tracked file or file name holds a string of the Actions secret `DENYLIST`. It prints the file, the line and the first 3 characters of the match, never the string. A pull request from a fork has no access to the secret: the check then prints a notice and passes |
+| `frontend` | `node --check` on every script in `internal/server/static/`, `scripts/check-task-ids.sh`, `eslint` and `prettier` |
 | `e2e` | The Playwright browser tests in `e2e/`. A virtual WebAuthn authenticator acts as the passkey |
-| `fuzz-smoke` | Every `func Fuzz*` in `cmd` and `internal`, 20 seconds each. Not on tags |
-| `image` | Builds the server image. On `main` and on tags it pushes the image to the registry of the CI and prints its digest. The public image on `ghcr.io/ajahq/aja-server` comes from the `release` workflow (see [Releasing](releasing.md)) |
-| `chart-publish` | On tags only. Checks that the tag equals `version` and `appVersion` in `Chart.yaml`, then pushes the chart to the registry of the CI |
+| `iac` | `terraform fmt`, `terraform validate` and `cfn-lint` on the files in `deploy/aws` |
+| `charts` | `scripts/check-charts.sh`: `helm lint` and `helm template` of both charts (the server chart with each `ci/values-*.yaml`), a check that the server chart README names every top-level key of `values.yaml`, and the renders that must fail with a clear message (the operator chart without `trust.cluster`, with too few approvers, without `api_server`, with an empty approver name), plus the chart render tests in `charts/` |
+| `chart-install` | Installs the server chart into a throwaway `kind` cluster. See "Chart install test" |
+| `quickstart` | `deploy/quickstart/verify.sh --build`: the whole Kubernetes quick start with the server and the operator built from this commit. See "Quick start test" |
+| `fuzz` | Every `func Fuzz*` in `cmd`, `internal` and `operator`, 20 seconds each (`scripts/fuzz-smoke.sh`) |
+| `workflows` | `actionlint` on the workflow files |
 
-The image and the chart need the other jobs to pass first. A tag `vX.Y.Z` builds image `X.Y.Z` with the build
-argument `VERSION=X.Y.Z`. A `main` build uses the first 12 characters of the commit hash and `VERSION=dev`.
+Every action in the workflows is pinned by its full commit SHA, with the version in a comment. The tool versions
+(`helm`, `kind`, `kubectl`) are pinned, with a SHA-256, in `scripts/ci-tools.sh`.
 
 ## Run the checks locally
 
-`scripts/check.sh` runs the checks in Docker, from the repository root. It uses the vendor directory, so it needs
-no network. It keeps the Go build cache in a Docker volume.
+`scripts/check.sh` runs the checks in Docker, from the repository root. It keeps the Go build cache and the module
+cache in `~/.cache/aja-check` (set `AJA_CACHE` to use another directory).
 
 | Command | What it runs |
 |---|---|
 | `scripts/check.sh quick [-run REGEX] [pkg ...]` | `gofmt` of the changed files, vet and tests of the changed packages (or the ones you give). No race. Use it while you work |
 | `scripts/check.sh race [pkg ...]` | `go test -race -count=1` of the changed packages (or the ones you give) |
-| `scripts/check.sh full` | `gofmt`, vet, `go test ./...`, and `-race -count=2` of the server, client, connector and par packages |
+| `scripts/check.sh full` | `gofmt`, vet, `go test ./...`, and `-race -count=2` of the server, client, connector, par and operator packages |
 | `scripts/check.sh e2e` | The Playwright suite, as CI runs it |
 | `scripts/check.sh lint` | `check-task-ids.sh`, `staticcheck`, `eslint` and `prettier` |
+| `scripts/check-charts.sh` | `helm lint` and `helm template` of both charts, and the checks that a bad render must fail (needs `helm` and `python3`) |
 
 "Changed" means changed since the merge base with `origin/main`. Set `AJA_BASE` to use another base. `full` and
 `e2e` take a lock, so only one heavy run uses the CPUs at a time. Set `AJA_CHECK_LOCK` to use another lock file.
@@ -50,8 +50,8 @@ Run `full`, `e2e` and `lint` once before you push.
 To run Go without the script:
 
 ```sh
-docker run --rm --network none -v "$PWD":/src -w /src -e GOFLAGS=-mod=vendor -e GOCACHE=/tmp/gc golang:1.26 \
-  sh -c 'test -z "$(gofmt -l cmd internal deploy)" && go vet ./... && go test ./...'
+docker run --rm -v "$PWD":/src -w /src -e GOCACHE=/tmp/gc golang:1.26 \
+  sh -c 'test -z "$(gofmt -l cmd internal operator charts deploy)" && go vet ./... && go test ./...'
 ```
 
 Some tests start `node`. Mount it with `-v /usr/bin/node:/usr/bin/node:ro`. Without `node` those tests skip.
@@ -66,13 +66,12 @@ serial test never overlaps a parallel one.
 Run one fuzz target:
 
 ```sh
-docker run --rm --network none -v "$PWD":/src -w /src -e GOFLAGS=-mod=vendor golang:1.26 \
-  go test -run='^$' -fuzz='^FuzzName$' -fuzztime=20s ./internal/grant
+go test -run='^$' -fuzz='^FuzzName$' -fuzztime=20s ./internal/grant
 ```
 
-The `fuzz-smoke` job finds the targets with `grep` for `func Fuzz` in `cmd` and `internal`. A new fuzz test needs
-no workflow change. If the fuzz engine reports `context deadline exceeded` and writes no new corpus file, the job
-tries that target once more.
+`scripts/fuzz-smoke.sh` finds the targets with `grep` for `func Fuzz` in `cmd`, `internal` and `operator`. A new fuzz
+test needs no workflow change. If the fuzz engine reports `context deadline exceeded` and writes no new corpus file,
+the script tries that target once more (`scripts/fuzz_smoke_test.go` tests this).
 
 Run the browser tests without Docker. You need Go, Node and Playwright. Set `AJA_E2E_CHROMIUM` to a Chromium
 binary if Playwright did not download one.
@@ -85,25 +84,25 @@ e2e/start.sh && /tmp/pw/node_modules/.bin/playwright test -c e2e/playwright.conf
 
 ## Chart install test
 
-The `chart` job only renders templates. Kubernetes decides how files are mounted and who owns them, so some faults
+The `charts` job only renders templates. Kubernetes decides how files are mounted and who owns them, so some faults
 pass every render test. For example, a volume inside a read-only Secret mount, or a root-owned `0400` CA key that
-a non-root pod cannot read. The `chart-install` job installs the chart into a real cluster.
+a non-root pod cannot read. The `chart-install` job installs the server chart into a real cluster.
 
 `scripts/chart-install-test.sh` does this. You can run it on any machine with `docker`, `helm`, `curl` and
 `ssh-keygen`. It makes its own `kind` cluster and deletes it on exit.
 
-1. A fresh install with `deploy/helm/aja-server/ci/values-install.yaml`. The values switch on the risky paths: a
+1. A fresh install with `charts/aja-server/ci/values-install.yaml`. The values switch on the risky paths: a
    created Secret, the init container, the Kubernetes connector with its projected token, a NetworkPolicy with
    egress, a PersistentVolumeClaim and resource limits.
 2. Checks that the pod is Ready, that `/readyz`, `/ca.pub` and `/signin` answer, that the pod did not restart and
    that the logs have no WARN or ERROR line.
-3. An upgrade from the newest earlier release tag to the tree, with the same checks. The pod must restart, become
+3. An upgrade from the newest earlier release tag of the repository to the tree, with the same checks. The pod must restart, become
    Ready and keep the same CA key. Set `AJA_CHART_PREV_TAG=vX.Y.Z` to choose the start release. If that release is
    not available, the script installs the tree twice with a changed value instead and prints a warning.
 
-Set `AJA_IMAGE_REPO` to the image repository of the earlier release. The default is `ghcr.io/ajahq/aja-server`.
-A change to a value that the old release does not know needs care, because the old release gets the same values
-file.
+The earlier release comes from `ghcr.io/ajahq/aja-server` (the image) and `oci://ghcr.io/ajahq/charts/aja-server`
+(the chart). A change to a value that the old release does not know needs care, because the old release gets the same
+values file.
 
 ## Operator compatibility test
 
@@ -121,6 +120,21 @@ at `https://localhost`. The CI of aja-operator runs the same check from the othe
 job of aja pushes this image (`scripts/publish-quickstart.sh`). In the public workflow the job is off until the
 images are on `ghcr.io`.
 
+## Quick start test
+
+aja and aja-operator are in one repository and have one version, so one job tests the pair. `quickstart` runs
+`deploy/quickstart/verify.sh --build` on a throwaway `kind` cluster:
+
+1. `kind.sh --build` builds the server image (`Dockerfile`) and the operator image (`operator/Dockerfile`) from the
+   checkout, loads them into the cluster and installs `charts/aja-server` and `charts/aja-operator` from the checkout.
+2. A virtual passkey in a browser makes the first passkey and approves an agent and a request.
+3. The check shows that the token has the approved access and no more, and that the operator removes the access at
+   the expiry.
+
+It takes about 15 minutes, because the shortest Kubernetes grant is 10 minutes. The browser runs in the Playwright
+image (about 3.6 GB), which runs on the host network, because it reaches the cluster at `https://localhost:18443`.
+The script deletes a kind cluster named `aja-qs-verify` before it starts and when it ends.
+
 ## Secret scan
 
 The `secrets` job runs `gitleaks` with its default rules. `.gitleaks.toml` allowlists the known fake values, file
@@ -129,7 +143,7 @@ entry has a comment that says why. A new finding fails the job. If it is a real 
 it is a fake value in a test, add the narrowest path or pattern to `.gitleaks.toml` with a comment. To run it:
 
 ```sh
-docker run --rm -v "$PWD":/src -w /src zricethezav/gitleaks:v8.21.2 dir . --config .gitleaks.toml --redact --no-banner
+docker run --rm -v "$PWD":/src -w /src zricethezav/gitleaks:v8.21.2 detect --no-git --source . --config .gitleaks.toml --redact --no-banner
 ```
 
 ## Task-ID check
