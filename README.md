@@ -10,14 +10,42 @@ aja gives an agent a short-lived credential for one exact scope, only after the 
 
 Kubernetes is the main target. SSH and AWS use the same approval flow.
 
+## What it looks like
+
+You tell your agent: *"Tell me why my pods are dying in my prod cluster. Here's the skill to get access."* The agent has no kubeconfig. This is a real run of Claude Code against a throwaway cluster, with demo data.
+
+### 1. You ask your agent
+
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/approval-dark.png">
-    <img src="assets/screenshots/approval-light.png" width="100%" alt="The aja approval page. The agent deploy-bot wants to get and list pods and deployments in the payments namespace of the prod cluster for 15 minutes. The page lists what is allowed and what is not, shows the agent's reason, and has Deny and Approve buttons for a passkey approval.">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/story-ask-dark.png">
+    <img src="assets/screenshots/story-ask-light.png" width="100%" alt="A terminal. The person runs claude -p with the question 'Tell me why my pods are dying in my prod cluster' and a link to the aja skill. The agent fetches the skill, runs aja rules, then aja k8s for pods, pod logs, events and deployments in the payments namespace of prod for 10 minutes. aja prints an approval link and the agent asks the person to approve it.">
   </picture>
 </p>
 
-<p align="center"><em>A person reviews the exact scope, then approves it with a passkey. This is the real approval page, with demo data.</em></p>
+The agent reads the skill, finds the rule that covers it with `aja rules`, and asks aja for the exact scope it needs. aja prints an approval link. The agent waits.
+
+### 2. You approve
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/story-approve-dark.png">
+    <img src="assets/screenshots/story-approve-light.png" width="100%" alt="The aja approval page. The agent ops-agent wants to get and list pods, pod logs, events and deployments in the payments namespace of the prod cluster for 10 minutes. The page shows the scope and has Deny and Approve buttons for a passkey approval.">
+  </picture>
+</p>
+
+`ops-agent` asked to `get` and `list` pods, pod logs, events and deployments in the `payments` namespace of `prod` for 10 minutes: read-only, nothing else. You check the scope and approve it with your passkey.
+
+### 3. Your agent answers, and its access ends by itself
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/story-answer-dark.png">
+    <img src="assets/screenshots/story-answer-light.png" width="100%" alt="The same terminal after the approval. The agent lists the pods and events, reads the logs and the pod spec, and answers: the payments-api pods are OOM-killed because the container allocates 256 MiB at startup and its memory limit is 64Mi. Ten minutes later the same kubeconfig is refused with Unauthorized, and the agent asks for a new approval.">
+  </picture>
+</p>
+
+The agent gets a kubeconfig for that scope, finds the cause (the pods are OOM-killed: a 256 MiB cache preload against a 64Mi limit) and says so. Ten minutes later the credential is gone. The agent has to ask again. [docs/demo](docs/demo/README.md) shows how these screenshots were made.
 
 ## What you get
 

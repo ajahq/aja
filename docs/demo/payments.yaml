@@ -1,0 +1,36 @@
+# A deliberately broken demo workload for the README story: the container allocates
+# 256 MiB at startup and its memory limit is 64Mi, so it is OOMKilled and then
+# CrashLoopBackOff.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payments
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: payments-api}
+  template:
+    metadata:
+      labels: {app: payments-api}
+    spec:
+      containers:
+        - name: payments-api
+          image: busybox:1.36.1
+          command:
+            - sh
+            - -c
+            - |
+              echo "payments-api 2.14.0 starting"
+              echo "warming the card-token cache: preloading 256 MiB"
+              x=$(head -c 268435456 /dev/zero | tr '\0' x)
+              echo "cache warm, serving on :8080"
+              sleep 86400
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
