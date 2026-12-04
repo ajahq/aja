@@ -16,6 +16,20 @@ All notable changes to this project are documented in this file. The entries are
 
 * one repository for aja and its operator ([#1](https://github.com/ajahq/aja/issues/1)) ([aadf622](https://github.com/ajahq/aja/commit/aadf622acf7a657a6dd4446f065aec5dcbb138ff))
 
+### Changed
+
+- **Breaking:** aja and aja-operator are one repository, `github.com/ajahq/aja`, and one Go module. The operator is in `operator/`; its Go import path is `github.com/ajahq/aja/operator/...`. From the next release the operator has the same version as aja, is released with it, and its changes are recorded in this file. The history up to 0.3.2 is in `operator/CHANGELOG.md`. The operator image is still `ghcr.io/ajahq/aja-operator` and the chart is still `oci://ghcr.io/ajahq/charts/aja-operator`.
+- **Breaking:** the Helm charts are in `charts/aja-server` and `charts/aja-operator` (they were `deploy/helm/aja-server` and, in the operator repository, `deploy/helm/aja-operator`).
+- The repository no longer has a `vendor/` directory. Builds use `go.sum` and the Go module proxy.
+- The Kubernetes quick start installs both charts from the checkout, and `--build` builds both images from it. It no longer pulls the latest operator chart from the registry. The guide gives the real time (about 15 minutes) and says what `verify.sh` pulls and deletes.
+- CI runs on GitHub Actions only (`.github/workflows/ci.yml`), with every check of the former internal CI. The job `quickstart` tests the server and the operator of one commit together and replaces the two cross-repository compatibility checks. A check `denylist` fails on strings that must not be public.
+- The release workflow builds and publishes both images and both charts. A tag must equal the version of both charts.
+- The error that aja shows when the operator does not accept the grant format says to upgrade the operator to the version of this aja, and no longer points to a compatibility table.
+
+### Removed
+
+- The publish pipeline from the former internal Git server (`scripts/publish/`, `docs/publishing.md`), the cross-repository compatibility scripts, the compatibility table and the rules for changing the grant format across two repositories, and the settings for the internal image registry.
+
 ## [0.6.2] - 2026-12-03
 
 ### Added
