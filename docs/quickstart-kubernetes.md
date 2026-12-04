@@ -88,7 +88,7 @@ The command prints an approval link and waits. aja requires at least 10 minutes 
 2. Read the scope: cluster `quickstart`, namespace `demo`, resource `pods`, verbs `get` and `list`, 10 minutes. The text under **Reason** comes from the agent. The scope comes from the checked grant.
 3. Select **Approve**. Approve with your passkey.
 
-![The approval page for the Kubernetes request](../assets/screenshots/approval-light.png)
+![The approval page for the Kubernetes request](../assets/screenshots/quickstart-approval-light.png)
 
 Your passkey signs the digest of the exact grant. aja-operator verifies that signature and makes a ServiceAccount, a Role and a RoleBinding. Terminal 2 prints `KUBECONFIG=...`. This file holds a sealed token that only the agent could open.
 
@@ -109,7 +109,7 @@ The kubeconfig names the address of the API server inside the cluster. On your c
 
 In the browser, open the **Active** tab of the Inbox. The request shows with the time left.
 
-![The Active tab with the approved request](../assets/screenshots/active-access-light.png)
+![The Active tab with the approved request](../assets/screenshots/quickstart-active-light.png)
 
 ## 8. Watch it expire
 

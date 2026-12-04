@@ -10,64 +10,48 @@ aja gives an agent a short-lived credential for one exact scope, only after the 
 
 Kubernetes is the main target. SSH and AWS use the same approval flow.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/approval-dark.png">
+    <img src="assets/screenshots/approval-light.png" width="100%" alt="The aja approval page. The agent deploy-bot wants to get and list pods and deployments in the payments namespace of the prod cluster for 15 minutes. The page lists what is allowed and what is not, shows the agent's reason, and has Deny and Approve buttons for a passkey approval.">
+  </picture>
+</p>
+
+<p align="center"><em>A person reviews the exact scope, then approves it with a passkey. This is the real approval page, with demo data.</em></p>
+
+## What you get
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/inbox-dark.png">
+        <img src="assets/screenshots/inbox-light.png" alt="The aja inbox: two requests that need approval, one from deploy-bot for the prod cluster and one from ci-agent for a web host, each with its reason, duration and risk.">
+      </picture>
+      <br><strong>One inbox.</strong> Every request that needs you, with the agent, the scope, the reason and the risk.
+    </td>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/active-dark.png">
+        <img src="assets/screenshots/active-light.png" alt="The Active tab of the aja inbox: two approved requests that are in use now, each with who approved it and the time left before it ends.">
+      </picture>
+      <br><strong>Access with a clock.</strong> What is in use now, who approved it and when it ends by itself.
+    </td>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/terminal-dark.png">
+        <img src="assets/screenshots/terminal-light.png" alt="A terminal: the aja request command prints an approval link, waits, then prints the ssh command, and ssh-keygen shows the short-lived certificate with its principal, its validity and a force-command.">
+      </picture>
+      <br><strong>The agent's side.</strong> The <code>aja</code> command asks, waits and receives a short-lived certificate for exactly that command.
+    </td>
+  </tr>
+</table>
+
 ## The problem
 
 An AI agent that works on real systems needs real access. The usual answer is a standing credential: a kubeconfig, an SSH key or an AWS key. A standing credential stays valid when nobody watches. A prompt-injected or buggy agent can use it for anything it allows.
 
 aja removes the standing credential. The agent requests the exact scope that a task needs, for example "get and list pods in one namespace for 15 minutes". A person approves that scope. The agent gets a credential that fits the scope and expires on its own.
-
-## How a grant flows
-
-### Kubernetes
-
-In operator mode, the cluster does not have to trust aja. The operator (`aja-operator`) runs in the cluster. It verifies the passkey signatures itself, against approver keys that you put in the cluster.
-
-```mermaid
-sequenceDiagram
-    participant Agent
-    participant aja as aja server
-    participant Person
-    participant Op as aja-operator (in the cluster)
-    participant API as Kubernetes API
-
-    Agent->>aja: request (cluster, namespace, rules, ttl, recipient key)
-    aja->>aja: check policy, build grant, compute digest
-    aja-->>Person: approval link (passkey challenge = grant digest)
-    Person->>aja: passkey assertion signing the digest
-    aja->>Op: AccessGrant (grant bytes + assertions)
-    Op->>Op: verify signatures against the cluster's own approver keys
-    Op->>Op: check ceiling, TTL, replay record
-    Op->>API: ServiceAccount, Role, RoleBinding, token
-    Op-->>aja: token sealed to the agent's key
-    aja-->>Agent: sealed token
-    Agent->>API: kubectl with the token
-    Note over Op,API: at expiry the operator deletes the objects
-```
-
-The cluster holds the trust: the approver keys, the namespaces and verbs that a grant may contain, and a time limit. A grant outside that ceiling fails, even with valid signatures. The operator records each grant that it issues, so aja cannot make it issue the same grant twice. The token is sealed to the key of the agent. Only the agent can open it.
-
-The Role in the grant holds exactly the approved resources, verbs and object names. The ServiceAccount has no other rights.
-
-### SSH
-
-```mermaid
-sequenceDiagram
-    participant Agent
-    participant aja
-    participant Person
-    participant Host
-
-    Agent->>aja: request (host, login, command, ttl)
-    aja->>aja: check policy, build grant, compute digest
-    aja-->>Person: approval link (passkey challenge = grant digest)
-    Person->>aja: passkey assertion signing the digest
-    aja->>aja: verify signature, issue SSH certificate
-    aja-->>Agent: certificate + known_hosts + ssh command
-    Agent->>Host: ssh with the certificate
-    Note over Agent,Host: certificate expires after TTL
-```
-
-aja signs an OpenSSH user certificate with its CA. A requested command becomes a `force-command` in the certificate. For AWS, aja is a SAML identity provider. It assumes an IAM role with a session policy that can only narrow the role. The page [docs/security.md](docs/security.md) says what each connector limits.
 
 ## What makes it different
 
@@ -130,16 +114,58 @@ go build ./operator/cmd/aja-operator   # the Kubernetes operator
 
 There is one Go module, `github.com/ajahq/aja`, for both programs.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/approval-dark.png">
-    <img src="assets/screenshots/approval-light.png" width="49%" alt="The approval page: an agent wants to get and list pods in the demo namespace for 10 minutes, with the allowed and not-allowed scope">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/active-access-dark.png">
-    <img src="assets/screenshots/active-access-light.png" width="49%" alt="The Active tab: access in use now, with the time left">
-  </picture>
-</p>
+## How it works
+
+### Kubernetes grant
+
+In operator mode, the cluster does not have to trust aja. The operator (`aja-operator`) runs in the cluster. It verifies the passkey signatures itself, against approver keys that you put in the cluster.
+
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant aja as aja server
+    participant Person
+    participant Op as aja-operator (in the cluster)
+    participant API as Kubernetes API
+
+    Agent->>aja: request (cluster, namespace, rules, ttl, recipient key)
+    aja->>aja: check policy, build grant, compute digest
+    aja-->>Person: approval link (passkey challenge = grant digest)
+    Person->>aja: passkey assertion signing the digest
+    aja->>Op: AccessGrant (grant bytes + assertions)
+    Op->>Op: verify signatures against the cluster's own approver keys
+    Op->>Op: check ceiling, TTL, replay record
+    Op->>API: ServiceAccount, Role, RoleBinding, token
+    Op-->>aja: token sealed to the agent's key
+    aja-->>Agent: sealed token
+    Agent->>API: kubectl with the token
+    Note over Op,API: at expiry the operator deletes the objects
+```
+
+The cluster holds the trust: the approver keys, the namespaces and verbs that a grant may contain, and a time limit. A grant outside that ceiling fails, even with valid signatures. The operator records each grant that it issues, so aja cannot make it issue the same grant twice. The token is sealed to the key of the agent. Only the agent can open it.
+
+The Role in the grant holds exactly the approved resources, verbs and object names. The ServiceAccount has no other rights.
+
+### SSH grant
+
+```mermaid
+sequenceDiagram
+    participant Agent
+    participant aja
+    participant Person
+    participant Host
+
+    Agent->>aja: request (host, login, command, ttl)
+    aja->>aja: check policy, build grant, compute digest
+    aja-->>Person: approval link (passkey challenge = grant digest)
+    Person->>aja: passkey assertion signing the digest
+    aja->>aja: verify signature, issue SSH certificate
+    aja-->>Agent: certificate + known_hosts + ssh command
+    Agent->>Host: ssh with the certificate
+    Note over Agent,Host: certificate expires after TTL
+```
+
+aja signs an OpenSSH user certificate with its CA. A requested command becomes a `force-command` in the certificate. For AWS, aja is a SAML identity provider. It assumes an IAM role with a session policy that can only narrow the role. The page [docs/security.md](docs/security.md) says what each connector limits.
 
 ## Features
 
