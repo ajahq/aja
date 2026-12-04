@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The entries are
 [release-please](https://github.com/googleapis/release-please), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The releases up to 0.6.2 were written by hand.
 
+## [0.7.0](https://github.com/ajahq/aja/compare/v0.6.2...v0.7.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* one repository for aja and its operator ([#1](https://github.com/ajahq/aja/issues/1))
+
+### Code Refactoring
+
+* one repository for aja and its operator ([#1](https://github.com/ajahq/aja/issues/1)) ([aadf622](https://github.com/ajahq/aja/commit/aadf622acf7a657a6dd4446f065aec5dcbb138ff))
+
 ## [0.6.2] - 2026-12-03
 
 ### Added
