@@ -1,6 +1,6 @@
 # The build stages run on the build host (BUILDPLATFORM) and cross-compile for the target
 # (TARGETARCH), so a multi-platform build needs no emulation.
-FROM --platform=$BUILDPLATFORM golang:1.26.11 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.3 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
