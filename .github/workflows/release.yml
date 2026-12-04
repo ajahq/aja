@@ -149,7 +149,7 @@ jobs:
       - name: SBOM of the image
         # Syft reads the image from the registry. Without a platform it takes the platform of
         # the runner. The Go modules are the same on both platforms.
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
           registry-username: ${{ github.actor }}
