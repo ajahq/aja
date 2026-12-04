@@ -42,7 +42,7 @@ If the key is missing, the server does not start. It does not make a new key for
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `AJA_PORT` | `8740` | The port on `127.0.0.1`. |
-| `AJA_TAG` | `0.7.0` | The image tag. <!-- x-release-please-version --> |
+| `AJA_TAG` | `0.7.1` | The image tag. <!-- x-release-please-version --> |
 | `AJA_IMAGE` | `ghcr.io/ajahq/aja-server` | The image repository. Override it to use your own registry. |
 | `AJA_UID`, `AJA_GID` | `1000` | The user and group of the container. Set them to your own IDs. |
 
