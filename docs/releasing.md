@@ -1,32 +1,37 @@
 # Releasing
 
-aja and aja-operator are released together, with one version number. A release is a tag `vX.Y.Z` on a merge commit
-of `main`. Deploy only tagged releases, never a `main` commit.
+aja and aja-operator are released together, with one version number. Deploy only tagged releases, never a `main`
+commit. Releases are made by [release-please](https://github.com/googleapis/release-please) from the pull request
+titles. Nobody sets a version number, edits a changelog or pushes a tag by hand.
 
-Until the first release from this layout, the two charts keep their old versions (aja-server 0.6.2, aja-operator 0.3.2).
-The next release sets both to the new version.
+1. Every pull request has a [Conventional Commit](https://www.conventionalcommits.org/) title (`feat:`, `fix:`,
+   `docs:`, `refactor:`, ... and `!` or a `BREAKING CHANGE:` footer for a breaking change). The check `pr-title` fails
+   otherwise. The pull request is squash-merged, so the title is the commit message on `main`.
+2. After each merge to `main`, the workflow `release-please` (`.github/workflows/release-please.yml`) opens or updates
+   one Release PR. It sets the next version from the commits (before 1.0 a breaking change raises the minor number, a
+   feature or fix the patch number), adds the section to `CHANGELOG.md`, and sets `version` and `appVersion` in
+   `charts/aja-server/Chart.yaml` and `charts/aja-operator/Chart.yaml`, the `helm install` line of
+   `charts/aja-server/README.md` and the default tag in `deploy/compose/`. The settings are in
+   `release-please-config.json`; the last released version is in `.release-please-manifest.json`.
+   The Release PR is opened with the token of a GitHub App, so CI runs on it.
+3. The maintainer reads the Release PR, edits the notes in `CHANGELOG.md` if needed, and merges it when CI passes.
+4. release-please then makes the tag `vX.Y.Z` and the GitHub release with the notes, and calls the workflow `release`
+   (`.github/workflows/release.yml`). Its jobs wait for the approval of the owner in the environment `release`
+   (one approval for the two image builds, one for the upload of the files). After the approval it builds and publishes
+   the images, the charts and the clients, with provenance.
 
-1. Set `version` and `appVersion` to `X.Y.Z` in `charts/aja-server/Chart.yaml` and in `charts/aja-operator/Chart.yaml`.
-   In each file the two must be equal, and both charts must have the version of the tag.
-2. Set `X.Y.Z` in the `helm install` line of `charts/aja-server/README.md` and in the default tag of
-   `deploy/compose/`.
-3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - <date>`. Add a new empty `## [Unreleased]` above it.
-   The operator has no changelog of its own any more: its changes go in this file. (`operator/CHANGELOG.md` keeps the
-   history up to 0.3.2.)
-4. Merge the change. Check that CI passes on `main`.
-5. Tag `vX.Y.Z` on the merge commit and push the tag.
+To run the workflow `release` again (for example after a failed run), start it by hand (Actions, release, Run
+workflow) and enter the tag. The run uses the files of the tag. The GitHub release must exist: the run uploads the
+files again and keeps its notes.
 
-The tag starts the workflow `release` (`.github/workflows/release.yml`). To run it again, start it by hand (Actions,
-release, Run workflow) and enter the tag. The run uses the files of the tag.
-
-The workflow publishes these files to `ghcr.io/ajahq` and to a GitHub release:
+The workflow publishes these files to `ghcr.io/ajahq` and to the GitHub release:
 
 - the images `ghcr.io/ajahq/aja-server:X.Y.Z` and `ghcr.io/ajahq/aja-operator:X.Y.Z` for `linux/amd64` and
   `linux/arm64`. There is no `latest` tag. The job summary shows each digest. Pin the image with the digest in
   production, because a tag can move and a digest cannot;
 - the charts `oci://ghcr.io/ajahq/charts/aja-server` and `oci://ghcr.io/ajahq/charts/aja-operator`, version `X.Y.Z`;
 - the four agent clients, `SHA256SUMS` and the SBOM of each image (SPDX), attached to the GitHub release. The notes of
-  the release are the section of `CHANGELOG.md` for the version.
+  the release are the section of `CHANGELOG.md` for the version, written by release-please.
 
 The workflow signs the images, the charts and the clients with a build provenance attestation, and the images also
 with an SBOM attestation. To verify an image, use the digest from the job summary:

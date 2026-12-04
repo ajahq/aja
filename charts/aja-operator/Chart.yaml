@@ -6,5 +6,7 @@ home: https://github.com/ajahq/aja
 # The first source becomes the OCI source annotation, which links the package on ghcr.io to the repository.
 sources:
   - https://github.com/ajahq/aja
+# x-release-please-start-version
 version: 0.3.2
 appVersion: "0.3.2"
+# x-release-please-end

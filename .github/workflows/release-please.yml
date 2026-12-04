@@ -1,0 +1,55 @@
+# Keeps a Release PR up to date from the Conventional Commit titles on main. When the maintainer
+# merges the Release PR, release-please makes the tag vX.Y.Z and the GitHub release (with the
+# notes from CHANGELOG.md), and this workflow then calls the release workflow for the tag
+# (docs/releasing.md).
+#
+# The Release PR is made with the token of a GitHub App, not with GITHUB_TOKEN: a pull request
+# that GITHUB_TOKEN opens does not start the CI workflow, so it could not be merged.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One run at a time, and a run is never cancelled in the middle of a release.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The job needs no permission of GITHUB_TOKEN: it uses the token of the App.
+    permissions: {}
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  release:
+    # The reusable workflow publishes the images and the charts and uploads the files to the
+    # GitHub release. Its jobs wait for the approval in the environment "release".
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write

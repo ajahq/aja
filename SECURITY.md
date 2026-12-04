@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use GitHub private vulnerability reporting. Open the Security tab of the repository and select "Report a vulnerability".
+Use GitHub private vulnerability reporting: [report a vulnerability](https://github.com/ajahq/aja/security/advisories/new), or open the Security tab of the repository and select "Report a vulnerability".
 
 Do not open a public issue for a vulnerability. Do not post details in a pull request or a discussion.
 
