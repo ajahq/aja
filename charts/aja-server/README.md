@@ -14,7 +14,7 @@ Put the whole server configuration under `config`. The chart sets each path in t
 
 <!-- x-release-please-start-version -->
 ```sh
-helm install aja oci://ghcr.io/ajahq/charts/aja-server --version 0.6.2 -f my-values.yaml
+helm install aja oci://ghcr.io/ajahq/charts/aja-server --version 0.7.0 -f my-values.yaml
 ```
 <!-- x-release-please-end -->
 
