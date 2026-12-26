@@ -1,0 +1,47 @@
+# One step to release (docs/releasing.md): when the maintainer approves the Release PR, this
+# workflow waits for the required checks and merges it. The merge makes release-please.yml tag
+# and publish the release.
+name: release-approved
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.review.state == 'approved' &&
+      github.event.review.user.login == 'Graham-M' &&
+      startsWith(github.event.pull_request.head.ref, 'release-please--') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      # Exactly the commit that was approved: a later push stops the merge.
+      SHA: ${{ github.event.review.commit_id }}
+    steps:
+      - name: wait for the required checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 30
+          gh pr checks "$PR" --required --watch --fail-fast --interval 30
+      # The merge uses the token of the App: a merge by GITHUB_TOKEN starts no workflow.
+      - id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+      - name: merge the approved commit
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh pr merge "$PR" --squash --match-head-commit "$SHA"

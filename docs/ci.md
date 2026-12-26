@@ -35,7 +35,8 @@ Every action in the workflows is pinned by its full commit SHA, with the version
 |---|---|
 | `pr-title` | The job `pr-title` fails when the title of a pull request is not a Conventional Commit (`amannn/action-semantic-pull-request`). The title becomes the squash commit, which release-please reads. Make it a required check of `main` |
 | `release-please` | On every push to `main`, opens or updates the Release PR (version, `CHANGELOG.md`, chart versions). When the Release PR is merged it makes the tag and the GitHub release and calls `release`. It uses the GitHub App `ajahq-publisher` (`RELEASE_APP_ID`, `RELEASE_APP_KEY`), so that CI runs on the Release PR |
-| `release` | Builds and publishes the images, charts and clients. Called by `release-please`, or started by hand to run a tag again. Its jobs use the environment `release` and wait for approval. See [releasing.md](releasing.md) |
+| `release-approved` | When the maintainer approves the Release PR, waits for the required checks and merges it |
+| `release` | Builds and publishes the images, charts and clients. Called by `release-please`, or started by hand to run a tag again. Its jobs use the environment `release`, which allows only `main` and version tags. See [releasing.md](releasing.md) |
 
 ## Run the checks locally
 

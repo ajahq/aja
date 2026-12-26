@@ -1,11 +1,10 @@
 # The release of aja and aja-operator (docs/releasing.md). release-please makes the tag vX.Y.Z and
-# the GitHub release (with the notes) when the maintainer merges the Release PR, and then calls
+# the GitHub release (with the notes) when the approved Release PR is merged, and then calls
 # this workflow (.github/workflows/release-please.yml). The workflow builds the server image and
 # the operator image for linux/amd64 and linux/arm64, publishes both images and both Helm charts
 # to ghcr.io/ajahq, signs all four with a build provenance attestation, and uploads the agent
 # clients to the GitHub release. Each image has an SBOM attestation too. Both components have the
-# version of the tag. The publish jobs wait for one approval of the owner in the environment
-# "release".
+# version of the tag. The environment "release" limits the publish jobs to main and version tags.
 #
 # To run a release again, start this workflow by hand (Actions, release, Run workflow) and enter
 # the tag. The run uses the files of the tag, not the files of the branch that you choose. The
@@ -52,7 +51,7 @@ jobs:
             description: "The aja operator: issues short-lived, exactly-scoped credentials in Kubernetes for approved access grants"
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # The owner approves each release run here. The jobs of the matrix wait for it.
+    # Limits the jobs to main and version tags. The approval is the one of the Release PR.
     environment: release
     env:
       COMPONENT: ${{ matrix.component }}
