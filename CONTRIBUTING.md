@@ -52,4 +52,4 @@ AJA_REQUIRE_NODE=1 go test -race ./...
 
 ## Releases
 
-aja and aja-operator are released together, with one version number. Merged pull requests with Conventional Commit titles → release-please keeps a Release PR → the maintainer merges it → the release workflow waits for the approval of the owner in the `release` environment → CI builds and publishes both images, both Helm charts and the agent clients, with provenance. Do not build, tag or push a release by hand. See [docs/releasing.md](docs/releasing.md).
+aja and aja-operator are released together, with one version number. Merged pull requests with Conventional Commit titles → release-please keeps a Release PR → the maintainer approves it → CI merges it, then builds and publishes both images, both Helm charts and the agent clients, with provenance. Do not build, tag or push a release by hand. See [docs/releasing.md](docs/releasing.md).

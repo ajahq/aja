@@ -14,11 +14,14 @@ titles. Nobody sets a version number, edits a changelog or pushes a tag by hand.
    `charts/aja-server/README.md` and the default tag in `deploy/compose/`. The settings are in
    `release-please-config.json`; the last released version is in `.release-please-manifest.json`.
    The Release PR is opened with the token of a GitHub App, so CI runs on it.
-3. The maintainer reads the Release PR, edits the notes in `CHANGELOG.md` if needed, and merges it when CI passes.
-4. release-please then makes the tag `vX.Y.Z` and the GitHub release with the notes, and calls the workflow `release`
-   (`.github/workflows/release.yml`). Its jobs wait for the approval of the owner in the environment `release`
-   (one approval for the whole run). After the approval it builds and publishes
-   the images, the charts and the clients, with provenance.
+3. **The maintainer approves the Release PR.** This is the only manual step, and it works in the GitHub mobile app.
+   To change the notes, edit `CHANGELOG.md` in the Release PR before the approval.
+4. The workflow `release-approved` waits for the required checks and merges the approved commit. release-please then
+   makes the tag `vX.Y.Z` and the GitHub release, and the workflow `release` (`.github/workflows/release.yml`) builds
+   and publishes the images, the charts and the clients, with provenance. It publishes nothing when the maintainer did
+   not approve or merge the Release PR.
+
+If a push changes the Release PR after the approval, the merge stops: approve it again.
 
 To run the workflow `release` again (for example after a failed run), start it by hand (Actions, release, Run
 workflow) and enter the tag. The run uses the files of the tag. The GitHub release must exist: the run uploads the

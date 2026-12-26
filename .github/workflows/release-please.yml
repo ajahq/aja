@@ -1,7 +1,7 @@
-# Keeps a Release PR up to date from the Conventional Commit titles on main. When the maintainer
-# merges the Release PR, release-please makes the tag vX.Y.Z and the GitHub release (with the
-# notes from CHANGELOG.md), and this workflow then calls the release workflow for the tag
-# (docs/releasing.md).
+# Keeps a Release PR up to date from the Conventional Commit titles on main. The maintainer
+# approves the Release PR and release-approved.yml merges it. release-please then makes the tag
+# vX.Y.Z and the GitHub release (with the notes from CHANGELOG.md), and this workflow calls the
+# release workflow for the tag (docs/releasing.md).
 #
 # The Release PR is made with the token of a GitHub App, not with GITHUB_TOKEN: a pull request
 # that GITHUB_TOKEN opens does not start the CI workflow, so it could not be merged.
@@ -40,11 +40,34 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  release:
-    # The reusable workflow publishes the images and the charts and uploads the files to the
-    # GitHub release. Its jobs wait for the approval in the environment "release".
+  approved:
+    # Nothing is published unless the maintainer approved (or merged) the Release PR.
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number')
+          read -r head merger < <(gh api "repos/$REPO/pulls/$pr" --jq '"\(.head.sha) \(.merged_by.login)"')
+          ok=$(gh api --paginate "repos/$REPO/pulls/$pr/reviews" \
+            --jq ".[] | select(.user.login == \"Graham-M\" and .state == \"APPROVED\" and .commit_id == \"$head\") | .id")
+          if [ "$merger" != "Graham-M" ] && [ -z "$ok" ]; then
+            echo "::error::Release PR #$pr has no approval of the maintainer for $head"
+            exit 1
+          fi
+
+  release:
+    # The reusable workflow publishes the images and the charts and uploads the files to the
+    # GitHub release.
+    needs: [release-please, approved]
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
