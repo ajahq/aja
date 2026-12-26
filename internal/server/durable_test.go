@@ -678,9 +678,12 @@ func TestApproveStateWriteFailureStopsBeforeTheCertificateIsVisible(t *testing.T
 	}
 
 	var exitCode atomic.Int32
+	dead := make(chan struct{})
+	t.Cleanup(func() { close(dead) }) // runs before the server's Stop, which may wait for a worker that needs s.mu
 	env.srv.SetExitFuncForTest(func(c int) {
 		exitCode.Store(int32(c))
-		select {} // the process is dying: nothing after this runs, s.mu stays held
+		<-dead // the process is dying: s.mu stays held until the test ends
+		runtime.Goexit()
 	})
 	// The first state write of the approval (the decision) works; then the
 	// state file path becomes a directory, so the write that stores the
