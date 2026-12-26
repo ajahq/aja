@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file. The entries are
 [release-please](https://github.com/googleapis/release-please), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The releases up to 0.6.2 were written by hand.
 
+## [0.7.2](https://github.com/ajahq/aja/compare/v0.7.1...v0.7.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** build with Go 1.26.12 and update go-jose to 4.1.6 ([#17](https://github.com/ajahq/aja/issues/17)) ([b061dbf](https://github.com/ajahq/aja/commit/b061dbfdcb3d064fecce1fa4cd157bffbb33e928))
+
 ## [0.7.1](https://github.com/ajahq/aja/compare/v0.7.0...v0.7.1) (2026-12-04)
 
 
