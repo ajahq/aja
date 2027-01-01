@@ -36,7 +36,19 @@ Every action in the workflows is pinned by its full commit SHA, with the version
 | `pr-title` | The job `pr-title` fails when the title of a pull request is not a Conventional Commit (`amannn/action-semantic-pull-request`). The title becomes the squash commit, which release-please reads. Make it a required check of `main` |
 | `release-please` | On every push to `main`, opens or updates the Release PR (version, `CHANGELOG.md`, chart versions). When the Release PR is merged it makes the tag and the GitHub release and calls `release`. It uses the GitHub App `ajahq-publisher` (`RELEASE_APP_ID`, `RELEASE_APP_KEY`), so that CI runs on the Release PR |
 | `release-approved` | When the maintainer approves the Release PR, waits for the required checks and merges it |
+| `dependabot-merge` | Once a day, merges the routine Dependabot pull requests whose required checks passed. See "Dependency updates" |
 | `release` | Builds and publishes the images, charts and clients. Called by `release-please`, or started by hand to run a tag again. Its jobs use the environment `release`, which allows only `main` and version tags. See [releasing.md](releasing.md) |
+
+## Dependency updates
+
+Dependabot proposes a new version when it is 7 days old. A security update does not wait.
+
+| Update | Who merges it |
+|---|---|
+| Base images of the Dockerfiles; the actions that only run checks (group `check-actions`) | `dependabot-merge`, when the required checks passed |
+| Go modules, the actions that take part in a release, major versions, security updates | A person, who reads what changed upstream |
+
+`dependabot-merge` only merges the branch names that it lists, so a new kind of update waits for a person. An action that a release workflow uses must not be in `check-actions`. `chore(deps)` and `ci(deps)` do not start a release: give a security update the title `fix(deps): ...` before the merge.
 
 ## Run the checks locally
 
