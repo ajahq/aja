@@ -1,0 +1,65 @@
+# Once a day, merges the routine Dependabot pull requests whose required checks passed: the base
+# images, and the actions that only run checks. Every other Dependabot pull request waits for a
+# person: Go modules (almost all of them sign, verify or sign in), the actions that take part in a
+# release, major versions and security updates. docs/ci.md has the list.
+#
+# Merging does not publish anything: a release still needs the approval of the maintainer.
+name: dependabot-merge
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.repository == 'ajahq/aja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The merge uses the token of the App: a merge by GITHUB_TOKEN starts no workflow on main.
+      - id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write # an update of an action changes a workflow file
+      - name: merge the routine updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh pr list --app dependabot --base main --state open --limit 50 \
+            --json number,headRefName,headRefOid \
+            --jq '.[] | "\(.number) \(.headRefOid) \(.headRefName)"' >prs.txt
+          while read -r pr sha branch; do
+            case "$branch" in
+              dependabot/docker/* | dependabot/github_actions/check-actions-*) ;;
+              *) echo "#$pr waits for a person: $branch"; continue ;;
+            esac
+            # Nobody else added a commit to the branch.
+            others=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/commits" \
+              --jq '.[] | select(.author.login != "dependabot[bot]" or (.commit.verification.verified | not)) | .sha')
+            if [ -n "$others" ]; then
+              echo "::warning::#$pr has commits that are not from Dependabot: not merged"
+            elif ! gh pr checks "$pr" --required; then
+              echo "::warning::#$pr: the required checks have not passed: not merged"
+            elif ! GH_TOKEN="$MERGE_TOKEN" gh pr merge "$pr" --squash --match-head-commit "$sha"; then
+              echo "::warning::#$pr could not be merged"
+            fi
+          done <prs.txt
