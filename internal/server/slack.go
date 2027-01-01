@@ -278,11 +278,15 @@ func (s *Server) initSlack() error {
 	return nil
 }
 
-// start runs the worker. The worker ends with ctx.
+// start runs the worker. The worker ends with ctx. The first prune needs
+// Server.mu, so it runs here and not in the worker: a worker that starts late
+// could wait for a lock that a stopping server never gives back, and Stop waits
+// for the worker. The caller does not hold Server.mu.
 func (sv *slackSvc) start(ctx context.Context) {
 	if sv == nil {
 		return
 	}
+	sv.prune()
 	sv.wg.Add(1)
 	go sv.run(ctx)
 }
@@ -716,7 +720,6 @@ func (sv *slackSvc) run(ctx context.Context) {
 	defer sv.wg.Done()
 	tick := time.NewTicker(time.Hour)
 	defer tick.Stop()
-	sv.prune()
 	for {
 		select {
 		case <-ctx.Done():
