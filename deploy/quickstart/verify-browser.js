@@ -6,6 +6,7 @@
 //   node verify-browser.js approve-agent AGENT_NAME
 //   node verify-browser.js approve-request REQUEST_LINK [SHOT_PREFIX]
 //   node verify-browser.js shot-active SHOT_PREFIX
+//   node verify-browser.js suspend-agent AGENT_NAME
 //
 // Environment: AJA_URL (https://localhost:8443), WORK_DIR (a directory for the
 // passkey and the session between steps). Needs @playwright/test (NODE_PATH).
@@ -181,6 +182,16 @@ async function shotActive(browser, prefix) {
   }
 }
 
+async function suspendAgent(browser, name) {
+  const { context, page } = await open(browser, "light", true);
+  await page.goto(url + "/agents/" + name);
+  await page.getByRole("button", { name: "Suspend", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, suspend" }).click();
+  await expectVisible(page.getByText(/^Suspended\. /), "the result of the suspension");
+  await context.close();
+  console.log("suspend-agent: " + name + " suspended");
+}
+
 (async () => {
   const [cmd, arg, arg2] = process.argv.slice(2);
   const browser = await chromium.launch({
@@ -191,9 +202,10 @@ async function shotActive(browser, prefix) {
     else if (cmd === "approve-agent") await approveAgent(browser, arg);
     else if (cmd === "approve-request") await approveRequest(browser, arg, arg2);
     else if (cmd === "shot-active") await shotActive(browser, arg);
+    else if (cmd === "suspend-agent") await suspendAgent(browser, arg);
     else
       throw new Error(
-        "usage: verify-browser.js setup|approve-agent|approve-request|shot-active ARG",
+        "usage: verify-browser.js setup|approve-agent|approve-request|shot-active|suspend-agent ARG",
       );
   } finally {
     await browser.close();

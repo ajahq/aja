@@ -5,11 +5,15 @@
 # namespace, approves with the passkey, and checks the token with `kubectl auth
 # can-i`. Then it waits for the grant to expire and checks that the operator
 # removed what it made. It takes about 14 minutes: the shortest Kubernetes grant
-# is 10 minutes.
+# is 10 minutes. With `--end suspend` it does not wait: a person suspends the
+# agent, and the same access must be gone. That takes about 4 minutes and does
+# not test the expiry.
 #
-#   deploy/quickstart/verify.sh [--build] [--keep] [--name NAME] [--port PORT]
+#   deploy/quickstart/verify.sh [--build] [--end expiry|suspend] [--keep]
+#                               [--name NAME] [--port PORT]
 #
 #   --build   build the server and operator images from this checkout (see kind.sh)
+#   --end     how the access ends: expiry (the default) or suspend
 #   --keep    keep the cluster at the end (the default deletes it)
 #   --name    the cluster name (default aja-qs-verify). The script deletes a
 #             cluster of this name first, so use a name that no one else uses.
@@ -27,6 +31,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 NAME=aja-qs-verify
 PORT=18443
 KEEP=0
+END=expiry
 BUILD=()
 PW_IMAGE=${AJA_QS_PW_IMAGE:-mcr.microsoft.com/playwright:v1.64.1-noble}
 PW_VOLUME=${AJA_QS_PW_VOLUME:-aja-quickstart-pw}
@@ -36,6 +41,7 @@ TTL=10m
 while [ $# -gt 0 ]; do
   case $1 in
     --build) BUILD=(--build) ;;
+    --end) END=${2:-}; shift ;;
     --keep) KEEP=1 ;;
     --name) NAME=$2; shift ;;
     --port) PORT=$2; shift ;;
@@ -44,6 +50,10 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+case $END in
+  expiry | suspend) ;;
+  *) echo "verify.sh: --end must be expiry or suspend, not '$END'" >&2; exit 2 ;;
+esac
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/aja-quickstart-verify.XXXXXX")
 export KUBECONFIG=$WORK/admin.kubeconfig
@@ -237,11 +247,18 @@ printf '   kubectl auth can-i --list -n demo (without the review APIs):\n      %
 [ "$listed" = 'pods [] [] [get list]' ] || fail "the permission list of the token is not exactly pods [get list]"
 ok "the token may get and list pods in demo, and nothing else"
 
-say "8. The grant expires: the operator removes what it made"
+say "8. The access ends ($END): everything the operator made goes away"
 expires=$(adm get accessgrant "req-$id" -o jsonpath='{.status.expiresAt}')
 left=$((expires - $(date +%s)))
-echo "   the grant expires in ${left}s; waiting"
-deadline=$((expires + 180))
+if [ "$END" = suspend ]; then
+  pw suspend-agent demo-agent
+  ends=$(date +%s)
+  echo "   the agent is suspended, ${left}s before the grant expires"
+else
+  ends=$expires
+  echo "   the grant expires in ${left}s; waiting"
+fi
+deadline=$((ends + 180))
 gone=0
 while [ "$(date +%s)" -lt "$deadline" ]; do
   left_sa=$(adm -n aja-identities get sa -o name | grep -c "$id" || true)
@@ -251,9 +268,15 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   sleep 5
 done
 T_GONE=$(date +%s)
-[ "$gone" = 1 ] || fail "after the expiry: $left_sa ServiceAccount, $left_role Role or RoleBinding and $left_ag AccessGrant remain"
-ok "$((T_GONE - expires))s after the expiry: the ServiceAccount, Role, RoleBinding and AccessGrant are gone"
-if out=$(agent get pods -n demo 2>&1); then fail "the token still works after the expiry: $out"; fi
+[ "$gone" = 1 ] || fail "after the $END: $left_sa ServiceAccount, $left_role Role or RoleBinding and $left_ag AccessGrant remain"
+ok "$((T_GONE - ends))s after the $END: the ServiceAccount, Role, RoleBinding and AccessGrant are gone"
+# The API server may accept a token for a few seconds more from its cache. An
+# expired token gets no such time.
+if [ "$END" = suspend ]; then
+  [ "$T_GONE" -lt "$expires" ] || fail "the grant expired before the suspension took effect, so this run proves nothing"
+  for _ in $(seq 1 30); do agent get pods -n demo >/dev/null 2>&1 || break; sleep 1; done
+fi
+if out=$(agent get pods -n demo 2>&1); then fail "the token still works after the $END: $out"; fi
 ok "the token is refused: $(printf '%s' "$out" | head -n1)"
 adm -n demo get pod hello >/dev/null || fail "the demo pod hello is gone: only access should end, not the workload"
 ok "the demo pod still runs"
@@ -262,5 +285,5 @@ say "PASS"
 echo "   cluster and aja-server ready:   ${T_READY}s after the start"
 echo "   operator installed:             ${T_OP}s"
 echo "   request to token:               $((T_TOKEN - REQ_T0))s"
-echo "   expiry to clean-up:             $((T_GONE - expires))s"
+echo "   $END to clean-up:            $((T_GONE - ends))s"
 echo "   total:                          $(elapsed)s"

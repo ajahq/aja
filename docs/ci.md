@@ -1,8 +1,8 @@
 # CI
 
 CI runs the same checks that you can run on your own computer. GitHub Actions runs them with
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) on every pull request and on every push to `main`. A newer run
-of the same ref cancels the older run. The workflow covers the whole repository: aja, aja-operator and both charts.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) on every pull request, on every push to `main` and once a day on
+`main`. A newer run of the same ref and event cancels the older run. The workflow covers the whole repository: aja, aja-operator and both charts.
 Every job is a required check of `main`, and the job name is the check name.
 
 When you change the workflow, change this page in the same commit.
@@ -14,7 +14,7 @@ When you change the workflow, change this page in the same commit.
 | `test` | `gofmt`, `go vet` and `go test -race ./...` for the whole module (aja, `operator/`, `charts/`). Some tests run the browser scripts with `node` and the chart tests run `helm`. `AJA_REQUIRE_NODE=1` and `AJA_REQUIRE_HELM=1` make a missing tool fail the run instead of skipping those tests. A second step checks the SAML signature of the AWS connector with the runner's `xmlsec1`, an independent XML-DSig tool. The check passes the certificate with `--trusted-pem`, which works with xmlsec1 1.2 and 1.3 |
 | `clients` | Cross-compiles the four agent clients with `scripts/build-clients.sh`, so a broken cross-compile fails before a release |
 | `lint` | `go mod tidy` must not change `go.mod` or `go.sum`, and `staticcheck` |
-| `vuln` | `govulncheck`: fails on a known vulnerability that the code reaches |
+| `vuln` | `govulncheck`: fails on a known vulnerability that the code reaches. The daily run finds one that became known after the last push |
 | `secrets` | `gitleaks` scans every file for secrets. See "Secret scan" |
 | `denylist` | `scripts/check-denylist.sh`: fails when a tracked file or file name holds a string of the Actions secret `DENYLIST`. It prints the file, the line and the first 3 characters of the match, never the string. A pull request from a fork has no access to the secret: the check then prints a notice and passes |
 | `frontend` | `node --check` on every script in `internal/server/static/`, `scripts/check-task-ids.sh`, `eslint` and `prettier` |
@@ -137,10 +137,17 @@ aja and aja-operator are in one repository and have one version, so one job test
 1. `kind.sh --build` builds the server image (`Dockerfile`) and the operator image (`operator/Dockerfile`) from the
    checkout, loads them into the cluster and installs `charts/aja-server` and `charts/aja-operator` from the checkout.
 2. A virtual passkey in a browser makes the first passkey and approves an agent and a request.
-3. The check shows that the token has the approved access and no more, and that the operator removes the access at
-   the expiry.
+3. The check shows that the token has the approved access and no more, and that the access ends.
 
-It takes about 15 minutes, because the shortest Kubernetes grant is 10 minutes. The browser runs in the Playwright
+How the access ends depends on the run, because the shortest Kubernetes grant is 10 minutes:
+
+| Run | How the access ends | Time |
+|---|---|---|
+| The daily run on `main`, and the Release PR | The grant expires and the operator removes the access (`--end expiry`, the default of the script) | About 14 minutes |
+| Every other pull request and push | A person suspends the agent and aja removes the access (`--end suspend`) | About 4 minutes |
+
+So a fault in the expiry can be on `main` for up to a day, but the Release PR cannot pass with it. If you change how
+a grant expires, run `deploy/quickstart/verify.sh --build` yourself. The browser runs in the Playwright
 image (about 3.6 GB), which runs on the host network, because it reaches the cluster at `https://localhost:18443`.
 The script deletes a kind cluster named `aja-qs-verify` before it starts and when it ends.
 
