@@ -7,12 +7,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Once a day on main: finds a vulnerability that became known since the last push, and
+    # waits for a real grant to expire (see the job quickstart).
+    - cron: "23 7 * * *"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event is in the name so that a push to main does not cancel the daily run.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -33,6 +38,7 @@ jobs:
   test:
     # gofmt, vet and the tests of the whole module: aja, the chart render tests and the operator.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,6 +77,7 @@ jobs:
     # Cross-compiles the four agent clients with the script that the Dockerfile uses, so a
     # broken cross-compile fails before a release.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,6 +94,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,6 +111,7 @@ jobs:
 
   vuln:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,6 +124,7 @@ jobs:
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,6 +139,7 @@ jobs:
     # strings are in the secret DENYLIST. An empty secret fails, except on a pull request from
     # a fork, which cannot read secrets: that passes with a notice and the check runs again on main.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -142,6 +153,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,6 +174,7 @@ jobs:
     # Browser tests (Playwright, Chromium). The server is built here; the tests run in the
     # official Playwright image, with the server started inside the same container.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,6 +207,7 @@ jobs:
 
   iac:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,6 +223,7 @@ jobs:
     # helm lint and template of both charts, the checks that a bad render must fail with a clear
     # message, and the chart render tests (the Go tests in charts/).
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -248,7 +263,9 @@ jobs:
     # The Kubernetes quick start, end to end (deploy/quickstart/verify.sh): a kind cluster,
     # aja-server and aja-operator built from this checkout, a virtual passkey that approves a
     # request, and a check that the token has the approved access only and that it ends.
-    # About 15 minutes. It tests that the server and the operator of one commit work together.
+    # It tests that the server and the operator of one commit work together. The shortest grant
+    # is 10 minutes, so only the daily run and the Release PR wait for the expiry (about 14
+    # minutes). Every other run ends the access by suspending the agent (about 4 minutes).
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -260,11 +277,14 @@ jobs:
           scripts/ci-tools.sh "$RUNNER_TEMP/bin" helm kind kubectl
           echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: quick start check
-        run: deploy/quickstart/verify.sh --build
+        run: deploy/quickstart/verify.sh --build --end "$END"
+        env:
+          END: ${{ (github.event_name == 'schedule' || startsWith(github.head_ref, 'release-please--')) && 'expiry' || 'suspend' }}
 
   fuzz:
     # Every `func Fuzz*` in cmd, internal and operator, 20 seconds each.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,6 +297,7 @@ jobs:
 
   workflows:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
