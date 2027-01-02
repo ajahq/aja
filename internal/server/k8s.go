@@ -1333,6 +1333,12 @@ func (s *Server) sweepK8sLeftovers() error {
 					// Reported above: not a second, vaguer error for the sweep.
 					return true
 				}
+				if storageInitializing(err) {
+					// The next sweep lists them again. A warning each time, so a
+					// cluster that stays like this is seen.
+					s.logger().Warn("the cluster is still setting up the AccessGrant resource; the cleanup tries again in the next sweep", "cluster", cl.name, "err", err)
+					return true
+				}
 				s.logger().Error("k8s startup cleanup failed", "cluster", cl.name, "kind", "accessgrants", "err", err)
 				return false
 			})
@@ -1529,6 +1535,16 @@ func operatorMissing(err error) string {
 		return "the ClusterRole of aja-operator for aja was not found"
 	}
 	return ""
+}
+
+// storageInitializing reports whether err is the answer of an API server that
+// has just got the AccessGrant CRD and is not ready to serve it: for a few
+// seconds after aja-operator is installed, a list gets a 429 with this message.
+// Any other 429 is a real failure.
+func storageInitializing(err error) bool {
+	var re *k8s.RequestError
+	return errors.As(err, &re) && re.Status == http.StatusTooManyRequests &&
+		strings.Contains(re.Message, "storage is (re)initializing")
 }
 
 // deleteOrphanAccessGrants deletes the AccessGrants of an operator-mode

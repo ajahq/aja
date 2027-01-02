@@ -100,8 +100,20 @@ func TestOperatorMissingIsLoggedOncePerStateChange(t *testing.T) {
 	}
 }
 
+// While aja-operator is being installed, the API server answers 429 for a few
+// seconds: a warning, not an error, because the next sweep tries again.
+func TestStartupCleanupWhileTheCRDIsInstalledIsAWarning(t *testing.T) {
+	out, err := sweepLog(t, 429, "storage is (re)initializing", 1)
+	if err != nil {
+		t.Fatalf("startupK8sCleanup: %v", err)
+	}
+	if strings.Contains(out, "level=ERROR") || strings.Count(out, "level=WARN") != 1 {
+		t.Fatalf("want one WARN line and no ERROR line:\n%s", out)
+	}
+}
+
 // Anything else stays an error: a 403 that is not a missing role, a 404 from a
-// wrong address (no Status object), a 500.
+// wrong address (no Status object), a 429 for too many requests, a 500.
 func TestStartupCleanupRealErrorsStayErrors(t *testing.T) {
 	for name, tc := range map[string]struct {
 		status  int
@@ -109,6 +121,7 @@ func TestStartupCleanupRealErrorsStayErrors(t *testing.T) {
 	}{
 		"forbidden for another reason": {403, `accessgrants.aja.dev is forbidden: User "x" cannot list resource "accessgrants"`},
 		"404 with no Status message":   {404, ""},
+		"too many requests":            {429, "too many requests, please try again later"},
 		"server error":                 {500, "boom"},
 	} {
 		t.Run(name, func(t *testing.T) {
